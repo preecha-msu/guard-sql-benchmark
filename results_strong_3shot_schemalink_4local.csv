@@ -1,0 +1,421 @@
+model_id,model_name,query_id,domain,category,variation,ex_3shot_schemalink,ves_3shot_schemalink,prompt_tokens_3shot,completion_tokens_3shot,latency_3shot_s,zs_nesting_depth,cot_nesting_depth,zs_prompt_tokens,zs_completion_tokens,cot_prompt_tokens,cot_completion_tokens
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q001,D1_HR_SALES,C1_3VL_NULL,V1_EN_Standard,1,79.96,1243,38,22.229,1,1,616,47,626,96
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q002,D1_HR_SALES,C1_3VL_NULL,V2_EN_ParamShift,1,64.87,1252,66,10.641,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q003,D1_HR_SALES,C1_3VL_NULL,V3_EN_LexicalReorder,0,0.0,1247,281,39.474,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q004,D1_HR_SALES,C1_3VL_NULL,V4_TH_Formal,0,0.0,1338,205,30.015,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q005,D1_HR_SALES,C1_3VL_NULL,V5_TH_Idiomatic,1,85.26,1326,59,9.823,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q006,D1_HR_SALES,C2_CORRELATED_WIN,V1_EN_Standard,0,0.0,1255,337,48.179,0,0,628,123,638,219
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q007,D1_HR_SALES,C2_CORRELATED_WIN,V2_EN_ParamShift,0,0.0,1255,396,58.988,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q008,D1_HR_SALES,C2_CORRELATED_WIN,V3_EN_LexicalReorder,0,0.0,1259,362,53.424,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q009,D1_HR_SALES,C2_CORRELATED_WIN,V4_TH_Formal,0,0.0,1357,215,33.093,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q010,D1_HR_SALES,C2_CORRELATED_WIN,V5_TH_Idiomatic,0,0.0,1347,300,45.866,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q011,D1_HR_SALES,C3_RELATIONAL_DIV,V1_EN_Standard,0,0.0,1251,206,30.871,1,1,624,184,634,187
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q012,D1_HR_SALES,C3_RELATIONAL_DIV,V2_EN_ParamShift,0,0.0,1252,204,30.523,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q013,D1_HR_SALES,C3_RELATIONAL_DIV,V3_EN_LexicalReorder,0,0.0,1249,206,32.193,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q014,D1_HR_SALES,C3_RELATIONAL_DIV,V4_TH_Formal,0,0.0,1342,126,21.512,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q015,D1_HR_SALES,C3_RELATIONAL_DIV,V5_TH_Idiomatic,0,0.0,1370,267,42.203,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q016,D1_HR_SALES,C4_GRANULARITY_FAN,V1_EN_Standard,0,0.0,1257,421,69.953,2,1,630,302,640,349
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q017,D1_HR_SALES,C4_GRANULARITY_FAN,V2_EN_ParamShift,0,0.0,1257,476,72.962,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q018,D1_HR_SALES,C4_GRANULARITY_FAN,V3_EN_LexicalReorder,0,0.0,1258,333,55.144,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q019,D1_HR_SALES,C4_GRANULARITY_FAN,V4_TH_Formal,0,0.0,1368,348,55.404,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q020,D1_HR_SALES,C4_GRANULARITY_FAN,V5_TH_Idiomatic,0,0.0,1378,329,53.746,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q021,D1_HR_SALES,C5_DEEP_SCOPE,V1_EN_Standard,0,0.0,1257,414,66.47,3,2,630,299,640,249
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q022,D1_HR_SALES,C5_DEEP_SCOPE,V2_EN_ParamShift,0,0.0,1257,427,69.474,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q023,D1_HR_SALES,C5_DEEP_SCOPE,V3_EN_LexicalReorder,1,49.63,1261,349,55.679,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q024,D1_HR_SALES,C5_DEEP_SCOPE,V4_TH_Formal,0,0.0,1409,276,45.661,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q025,D1_HR_SALES,C5_DEEP_SCOPE,V5_TH_Idiomatic,0,0.0,1413,240,39.924,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q026,D1_HR_SALES,C6_CASE_WHEN_ORDER,V1_EN_Standard,0,0.0,1280,373,56.308,1,1,653,336,663,373
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q027,D1_HR_SALES,C6_CASE_WHEN_ORDER,V2_EN_ParamShift,0,0.0,1279,372,58.536,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q028,D1_HR_SALES,C6_CASE_WHEN_ORDER,V3_EN_LexicalReorder,0,0.0,1280,434,67.561,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q029,D1_HR_SALES,C6_CASE_WHEN_ORDER,V4_TH_Formal,0,0.0,1366,301,50.583,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q030,D1_HR_SALES,C6_CASE_WHEN_ORDER,V5_TH_Idiomatic,0,0.0,1362,510,83.169,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q031,D1_HR_SALES,C7_IIF_NVL_DIALECT,V1_EN_Standard,0,0.0,1271,584,98.491,0,0,644,349,654,435
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q032,D1_HR_SALES,C7_IIF_NVL_DIALECT,V2_EN_ParamShift,0,0.0,1271,326,54.42,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q033,D1_HR_SALES,C7_IIF_NVL_DIALECT,V3_EN_LexicalReorder,0,0.0,1257,214,34.609,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q034,D1_HR_SALES,C7_IIF_NVL_DIALECT,V4_TH_Formal,0,0.0,1389,394,68.727,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q035,D1_HR_SALES,C7_IIF_NVL_DIALECT,V5_TH_Idiomatic,0,0.0,1403,368,65.59,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q036,D2_HEALTHCARE,C1_3VL_NULL,V1_EN_Standard,1,110.0,1205,42,21.049,0,0,667,22,680,76
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q037,D2_HEALTHCARE,C1_3VL_NULL,V2_EN_ParamShift,0,0.0,1215,31,4.469,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q038,D2_HEALTHCARE,C1_3VL_NULL,V3_EN_LexicalReorder,0,0.0,1208,79,9.879,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q039,D2_HEALTHCARE,C1_3VL_NULL,V4_TH_Formal,0,0.0,1296,49,6.912,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q040,D2_HEALTHCARE,C1_3VL_NULL,V5_TH_Idiomatic,0,0.0,1284,27,4.108,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q041,D2_HEALTHCARE,C2_CORRELATED_WIN,V1_EN_Standard,1,83.84,1218,172,22.257,0,0,680,84,693,420
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q042,D2_HEALTHCARE,C2_CORRELATED_WIN,V2_EN_ParamShift,0,0.0,1218,157,21.696,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q043,D2_HEALTHCARE,C2_CORRELATED_WIN,V3_EN_LexicalReorder,1,110.0,1220,152,19.768,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q044,D2_HEALTHCARE,C2_CORRELATED_WIN,V4_TH_Formal,0,0.0,1323,265,34.6,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q045,D2_HEALTHCARE,C2_CORRELATED_WIN,V5_TH_Idiomatic,0,0.0,1313,164,21.368,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q046,D2_HEALTHCARE,C3_RELATIONAL_DIV,V1_EN_Standard,0,0.0,1212,143,17.931,1,1,674,168,687,323
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q047,D2_HEALTHCARE,C3_RELATIONAL_DIV,V2_EN_ParamShift,0,0.0,1213,144,19.904,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q048,D2_HEALTHCARE,C3_RELATIONAL_DIV,V3_EN_LexicalReorder,0,0.0,1209,128,17.844,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q049,D2_HEALTHCARE,C3_RELATIONAL_DIV,V4_TH_Formal,0,0.0,1326,141,19.46,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q050,D2_HEALTHCARE,C3_RELATIONAL_DIV,V5_TH_Idiomatic,0,0.0,1357,125,17.635,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q051,D2_HEALTHCARE,C4_GRANULARITY_FAN,V1_EN_Standard,0,0.0,1220,280,36.978,4,1,682,260,695,420
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q052,D2_HEALTHCARE,C4_GRANULARITY_FAN,V2_EN_ParamShift,0,0.0,1220,280,37.751,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q053,D2_HEALTHCARE,C4_GRANULARITY_FAN,V3_EN_LexicalReorder,0,0.0,1219,280,37.259,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q054,D2_HEALTHCARE,C4_GRANULARITY_FAN,V4_TH_Formal,0,0.0,1329,116,16.421,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q055,D2_HEALTHCARE,C4_GRANULARITY_FAN,V5_TH_Idiomatic,0,0.0,1342,280,38.191,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q056,D2_HEALTHCARE,C5_DEEP_SCOPE,V1_EN_Standard,0,0.0,1222,168,21.866,1,1,684,117,697,407
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q057,D2_HEALTHCARE,C5_DEEP_SCOPE,V2_EN_ParamShift,0,0.0,1222,168,22.221,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q058,D2_HEALTHCARE,C5_DEEP_SCOPE,V3_EN_LexicalReorder,0,0.0,1225,116,15.106,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q059,D2_HEALTHCARE,C5_DEEP_SCOPE,V4_TH_Formal,0,0.0,1392,100,13.796,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q060,D2_HEALTHCARE,C5_DEEP_SCOPE,V5_TH_Idiomatic,0,0.0,1396,100,13.891,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q061,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V1_EN_Standard,0,0.0,1239,58,7.854,1,0,701,231,714,408
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q062,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V2_EN_ParamShift,0,0.0,1239,58,8.198,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q063,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V3_EN_LexicalReorder,0,0.0,1236,105,14.194,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q064,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V4_TH_Formal,0,0.0,1325,154,21.108,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q065,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V5_TH_Idiomatic,0,0.0,1321,142,19.244,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q066,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V1_EN_Standard,0,0.0,1234,280,37.389,0,0,696,220,709,420
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q067,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V2_EN_ParamShift,0,0.0,1234,280,37.783,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q068,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V3_EN_LexicalReorder,0,0.0,1218,263,35.221,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q069,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V4_TH_Formal,0,0.0,1350,146,20.448,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q070,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V5_TH_Idiomatic,0,0.0,1364,280,39.281,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q071,D3_BANKING,C1_3VL_NULL,V1_EN_Standard,0,0.0,1289,34,10.68,1,1,748,38,761,110
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q072,D3_BANKING,C1_3VL_NULL,V2_EN_ParamShift,0,0.0,1300,52,7.294,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q073,D3_BANKING,C1_3VL_NULL,V3_EN_LexicalReorder,0,0.0,1290,68,9.262,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q074,D3_BANKING,C1_3VL_NULL,V4_TH_Formal,0,0.0,1414,53,8.088,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q075,D3_BANKING,C1_3VL_NULL,V5_TH_Idiomatic,1,92.02,1398,55,7.954,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q076,D3_BANKING,C2_CORRELATED_WIN,V1_EN_Standard,0,0.0,1299,172,22.218,0,0,758,108,771,420
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q077,D3_BANKING,C2_CORRELATED_WIN,V2_EN_ParamShift,0,0.0,1299,151,19.81,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q078,D3_BANKING,C2_CORRELATED_WIN,V3_EN_LexicalReorder,1,89.83,1301,133,17.247,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q079,D3_BANKING,C2_CORRELATED_WIN,V4_TH_Formal,0,0.0,1411,275,36.422,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q080,D3_BANKING,C2_CORRELATED_WIN,V5_TH_Idiomatic,1,87.39,1401,132,17.559,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q081,D3_BANKING,C3_RELATIONAL_DIV,V1_EN_Standard,0,0.0,1294,140,17.945,0,0,753,133,766,420
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q082,D3_BANKING,C3_RELATIONAL_DIV,V2_EN_ParamShift,0,0.0,1295,140,18.375,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q083,D3_BANKING,C3_RELATIONAL_DIV,V3_EN_LexicalReorder,0,0.0,1291,106,13.686,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q084,D3_BANKING,C3_RELATIONAL_DIV,V4_TH_Formal,0,0.0,1394,86,11.7,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q085,D3_BANKING,C3_RELATIONAL_DIV,V5_TH_Idiomatic,0,0.0,1422,87,11.791,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q086,D3_BANKING,C4_GRANULARITY_FAN,V1_EN_Standard,0,0.0,1301,280,36.205,3,1,760,260,773,420
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q087,D3_BANKING,C4_GRANULARITY_FAN,V2_EN_ParamShift,0,0.0,1301,9,2.255,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q088,D3_BANKING,C4_GRANULARITY_FAN,V3_EN_LexicalReorder,0,0.0,1300,280,35.825,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q089,D3_BANKING,C4_GRANULARITY_FAN,V4_TH_Formal,0,0.0,1440,180,24.058,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q090,D3_BANKING,C4_GRANULARITY_FAN,V5_TH_Idiomatic,0,0.0,1420,280,37.456,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q091,D3_BANKING,C5_DEEP_SCOPE,V1_EN_Standard,0,0.0,1306,130,16.754,1,1,765,196,778,399
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q092,D3_BANKING,C5_DEEP_SCOPE,V2_EN_ParamShift,0,0.0,1306,130,16.966,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q093,D3_BANKING,C5_DEEP_SCOPE,V3_EN_LexicalReorder,0,0.0,1307,280,36.219,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q094,D3_BANKING,C5_DEEP_SCOPE,V4_TH_Formal,0,0.0,1464,72,10.055,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q095,D3_BANKING,C5_DEEP_SCOPE,V5_TH_Idiomatic,0,0.0,1468,72,10.002,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q096,D3_BANKING,C6_CASE_WHEN_ORDER,V1_EN_Standard,0,0.0,1324,254,32.914,1,1,783,260,796,420
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q097,D3_BANKING,C6_CASE_WHEN_ORDER,V2_EN_ParamShift,0,0.0,1324,188,24.45,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q098,D3_BANKING,C6_CASE_WHEN_ORDER,V3_EN_LexicalReorder,0,0.0,1323,99,12.872,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q099,D3_BANKING,C6_CASE_WHEN_ORDER,V4_TH_Formal,0,0.0,1410,280,37.251,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q100,D3_BANKING,C6_CASE_WHEN_ORDER,V5_TH_Idiomatic,0,0.0,1406,193,25.564,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q101,D3_BANKING,C7_IIF_NVL_DIALECT,V1_EN_Standard,0,0.0,1317,237,30.551,0,0,776,260,789,420
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q102,D3_BANKING,C7_IIF_NVL_DIALECT,V2_EN_ParamShift,0,0.0,1317,221,28.78,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q103,D3_BANKING,C7_IIF_NVL_DIALECT,V3_EN_LexicalReorder,0,0.0,1299,211,27.036,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q104,D3_BANKING,C7_IIF_NVL_DIALECT,V4_TH_Formal,0,0.0,1431,266,35.565,-1,-1,0,0,0,0
+deepseek_coder_6_7b,DeepSeek-Coder (6.7B),Q105,D3_BANKING,C7_IIF_NVL_DIALECT,V5_TH_Idiomatic,0,0.0,1445,280,37.374,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q001,D1_HR_SALES,C1_3VL_NULL,V1_EN_Standard,0,0.0,865,30,21.022,0,1,428,32,439,263
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q002,D1_HR_SALES,C1_3VL_NULL,V2_EN_ParamShift,0,0.0,873,27,4.129,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q003,D1_HR_SALES,C1_3VL_NULL,V3_EN_LexicalReorder,0,0.0,867,30,3.758,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q004,D1_HR_SALES,C1_3VL_NULL,V4_TH_Formal,0,0.0,885,30,3.746,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q005,D1_HR_SALES,C1_3VL_NULL,V5_TH_Idiomatic,0,0.0,882,30,3.756,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q006,D1_HR_SALES,C2_CORRELATED_WIN,V1_EN_Standard,0,0.0,873,80,9.05,0,0,436,106,447,287
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q007,D1_HR_SALES,C2_CORRELATED_WIN,V2_EN_ParamShift,0,0.0,873,96,11.038,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q008,D1_HR_SALES,C2_CORRELATED_WIN,V3_EN_LexicalReorder,0,0.0,876,96,10.963,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q009,D1_HR_SALES,C2_CORRELATED_WIN,V4_TH_Formal,0,0.0,892,71,8.225,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q010,D1_HR_SALES,C2_CORRELATED_WIN,V5_TH_Idiomatic,0,0.0,895,96,10.982,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q011,D1_HR_SALES,C3_RELATIONAL_DIV,V1_EN_Standard,0,0.0,868,98,11.453,0,0,431,120,442,405
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q012,D1_HR_SALES,C3_RELATIONAL_DIV,V2_EN_ParamShift,0,0.0,872,124,13.981,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q013,D1_HR_SALES,C3_RELATIONAL_DIV,V3_EN_LexicalReorder,0,0.0,869,88,9.96,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q014,D1_HR_SALES,C3_RELATIONAL_DIV,V4_TH_Formal,0,0.0,890,88,9.996,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q015,D1_HR_SALES,C3_RELATIONAL_DIV,V5_TH_Idiomatic,0,0.0,890,82,9.468,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q016,D1_HR_SALES,C4_GRANULARITY_FAN,V1_EN_Standard,0,0.0,875,216,24.467,0,0,438,211,449,420
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q017,D1_HR_SALES,C4_GRANULARITY_FAN,V2_EN_ParamShift,0,0.0,875,216,24.453,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q018,D1_HR_SALES,C4_GRANULARITY_FAN,V3_EN_LexicalReorder,0,0.0,876,204,23.156,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q019,D1_HR_SALES,C4_GRANULARITY_FAN,V4_TH_Formal,0,0.0,899,216,25.306,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q020,D1_HR_SALES,C4_GRANULARITY_FAN,V5_TH_Idiomatic,0,0.0,899,256,29.279,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q021,D1_HR_SALES,C5_DEEP_SCOPE,V1_EN_Standard,0,0.0,874,100,11.277,0,1,437,83,448,305
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q022,D1_HR_SALES,C5_DEEP_SCOPE,V2_EN_ParamShift,0,0.0,874,100,11.447,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q023,D1_HR_SALES,C5_DEEP_SCOPE,V3_EN_LexicalReorder,0,0.0,878,161,18.48,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q024,D1_HR_SALES,C5_DEEP_SCOPE,V4_TH_Formal,0,0.0,909,138,15.928,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q025,D1_HR_SALES,C5_DEEP_SCOPE,V5_TH_Idiomatic,0,0.0,907,135,15.629,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q026,D1_HR_SALES,C6_CASE_WHEN_ORDER,V1_EN_Standard,0,0.0,892,148,16.882,0,1,455,140,466,420
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q027,D1_HR_SALES,C6_CASE_WHEN_ORDER,V2_EN_ParamShift,0,0.0,891,135,15.472,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q028,D1_HR_SALES,C6_CASE_WHEN_ORDER,V3_EN_LexicalReorder,0,0.0,890,69,7.933,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q029,D1_HR_SALES,C6_CASE_WHEN_ORDER,V4_TH_Formal,0,0.0,915,121,14.053,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q030,D1_HR_SALES,C6_CASE_WHEN_ORDER,V5_TH_Idiomatic,0,0.0,913,90,10.476,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q031,D1_HR_SALES,C7_IIF_NVL_DIALECT,V1_EN_Standard,0,0.0,885,163,18.592,0,0,448,173,459,420
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q032,D1_HR_SALES,C7_IIF_NVL_DIALECT,V2_EN_ParamShift,0,0.0,885,167,19.132,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q033,D1_HR_SALES,C7_IIF_NVL_DIALECT,V3_EN_LexicalReorder,0,0.0,877,62,7.234,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q034,D1_HR_SALES,C7_IIF_NVL_DIALECT,V4_TH_Formal,0,0.0,908,152,17.551,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q035,D1_HR_SALES,C7_IIF_NVL_DIALECT,V5_TH_Idiomatic,0,0.0,917,130,14.98,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q036,D2_HEALTHCARE,C1_3VL_NULL,V1_EN_Standard,0,0.0,873,18,6.808,0,1,478,32,489,200
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q037,D2_HEALTHCARE,C1_3VL_NULL,V2_EN_ParamShift,0,0.0,882,28,3.695,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q038,D2_HEALTHCARE,C1_3VL_NULL,V3_EN_LexicalReorder,0,0.0,875,30,3.74,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q039,D2_HEALTHCARE,C1_3VL_NULL,V4_TH_Formal,0,0.0,891,18,2.58,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q040,D2_HEALTHCARE,C1_3VL_NULL,V5_TH_Idiomatic,0,0.0,888,30,3.683,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q041,D2_HEALTHCARE,C2_CORRELATED_WIN,V1_EN_Standard,0,0.0,882,96,11.168,0,0,487,56,498,274
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q042,D2_HEALTHCARE,C2_CORRELATED_WIN,V2_EN_ParamShift,0,0.0,882,96,11.032,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q043,D2_HEALTHCARE,C2_CORRELATED_WIN,V3_EN_LexicalReorder,0,0.0,884,100,11.459,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q044,D2_HEALTHCARE,C2_CORRELATED_WIN,V4_TH_Formal,0,0.0,903,71,8.544,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q045,D2_HEALTHCARE,C2_CORRELATED_WIN,V5_TH_Idiomatic,0,0.0,906,96,11.437,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q046,D2_HEALTHCARE,C3_RELATIONAL_DIV,V1_EN_Standard,0,0.0,877,103,12.143,0,1,482,103,493,420
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q047,D2_HEALTHCARE,C3_RELATIONAL_DIV,V2_EN_ParamShift,0,0.0,881,101,11.439,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q048,D2_HEALTHCARE,C3_RELATIONAL_DIV,V3_EN_LexicalReorder,0,0.0,878,139,15.686,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q049,D2_HEALTHCARE,C3_RELATIONAL_DIV,V4_TH_Formal,0,0.0,900,101,11.485,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q050,D2_HEALTHCARE,C3_RELATIONAL_DIV,V5_TH_Idiomatic,0,0.0,902,85,9.682,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q051,D2_HEALTHCARE,C4_GRANULARITY_FAN,V1_EN_Standard,0,0.0,884,222,25.339,0,0,489,159,500,420
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q052,D2_HEALTHCARE,C4_GRANULARITY_FAN,V2_EN_ParamShift,0,0.0,884,222,25.167,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q053,D2_HEALTHCARE,C4_GRANULARITY_FAN,V3_EN_LexicalReorder,0,0.0,884,196,22.267,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q054,D2_HEALTHCARE,C4_GRANULARITY_FAN,V4_TH_Formal,0,0.0,906,212,24.336,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q055,D2_HEALTHCARE,C4_GRANULARITY_FAN,V5_TH_Idiomatic,0,0.0,909,250,28.813,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q056,D2_HEALTHCARE,C5_DEEP_SCOPE,V1_EN_Standard,0,0.0,884,105,11.879,0,1,489,86,500,285
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q057,D2_HEALTHCARE,C5_DEEP_SCOPE,V2_EN_ParamShift,0,0.0,884,105,12.093,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q058,D2_HEALTHCARE,C5_DEEP_SCOPE,V3_EN_LexicalReorder,0,0.0,887,150,17.171,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q059,D2_HEALTHCARE,C5_DEEP_SCOPE,V4_TH_Formal,0,0.0,926,120,14.215,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q060,D2_HEALTHCARE,C5_DEEP_SCOPE,V5_TH_Idiomatic,0,0.0,924,119,14.147,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q061,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V1_EN_Standard,0,0.0,899,127,14.833,0,0,504,104,515,342
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q062,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V2_EN_ParamShift,0,0.0,899,127,14.829,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q063,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V3_EN_LexicalReorder,0,0.0,897,60,7.099,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q064,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V4_TH_Formal,0,0.0,922,93,10.817,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q065,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V5_TH_Idiomatic,0,0.0,920,91,10.562,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q066,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V1_EN_Standard,0,0.0,894,204,23.36,0,0,499,168,510,420
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q067,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V2_EN_ParamShift,0,0.0,894,208,23.738,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q068,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V3_EN_LexicalReorder,0,0.0,885,67,7.692,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q069,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V4_TH_Formal,0,0.0,916,194,22.315,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q070,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V5_TH_Idiomatic,0,0.0,925,133,15.451,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q071,D3_BANKING,C1_3VL_NULL,V1_EN_Standard,0,0.0,934,28,7.852,0,1,533,38,544,181
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q072,D3_BANKING,C1_3VL_NULL,V2_EN_ParamShift,0,0.0,944,55,6.484,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q073,D3_BANKING,C1_3VL_NULL,V3_EN_LexicalReorder,0,0.0,934,43,5.158,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q074,D3_BANKING,C1_3VL_NULL,V4_TH_Formal,0,0.0,960,21,2.901,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q075,D3_BANKING,C1_3VL_NULL,V5_TH_Idiomatic,0,0.0,955,36,4.32,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q076,D3_BANKING,C2_CORRELATED_WIN,V1_EN_Standard,0,0.0,941,103,11.753,0,0,540,84,551,420
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q077,D3_BANKING,C2_CORRELATED_WIN,V2_EN_ParamShift,0,0.0,941,103,11.867,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q078,D3_BANKING,C2_CORRELATED_WIN,V3_EN_LexicalReorder,0,0.0,942,123,14.064,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q079,D3_BANKING,C2_CORRELATED_WIN,V4_TH_Formal,0,0.0,961,99,11.371,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q080,D3_BANKING,C2_CORRELATED_WIN,V5_TH_Idiomatic,0,0.0,964,134,15.609,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q081,D3_BANKING,C3_RELATIONAL_DIV,V1_EN_Standard,0,0.0,934,166,18.946,0,0,533,177,544,388
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q082,D3_BANKING,C3_RELATIONAL_DIV,V2_EN_ParamShift,0,0.0,938,166,19.04,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q083,D3_BANKING,C3_RELATIONAL_DIV,V3_EN_LexicalReorder,0,0.0,934,86,9.882,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q084,D3_BANKING,C3_RELATIONAL_DIV,V4_TH_Formal,0,0.0,954,86,9.95,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q085,D3_BANKING,C3_RELATIONAL_DIV,V5_TH_Idiomatic,0,0.0,955,117,13.476,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q086,D3_BANKING,C4_GRANULARITY_FAN,V1_EN_Standard,0,0.0,943,258,29.564,0,1,542,189,553,420
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q087,D3_BANKING,C4_GRANULARITY_FAN,V2_EN_ParamShift,0,0.0,943,258,29.603,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q088,D3_BANKING,C4_GRANULARITY_FAN,V3_EN_LexicalReorder,0,0.0,942,240,27.499,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q089,D3_BANKING,C4_GRANULARITY_FAN,V4_TH_Formal,0,0.0,971,231,26.734,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q090,D3_BANKING,C4_GRANULARITY_FAN,V5_TH_Idiomatic,0,0.0,964,255,29.435,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q091,D3_BANKING,C5_DEEP_SCOPE,V1_EN_Standard,0,0.0,946,110,12.603,0,1,545,125,556,363
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q092,D3_BANKING,C5_DEEP_SCOPE,V2_EN_ParamShift,0,0.0,946,94,10.887,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q093,D3_BANKING,C5_DEEP_SCOPE,V3_EN_LexicalReorder,0,0.0,947,160,18.445,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q094,D3_BANKING,C5_DEEP_SCOPE,V4_TH_Formal,0,0.0,976,126,14.701,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q095,D3_BANKING,C5_DEEP_SCOPE,V5_TH_Idiomatic,0,0.0,974,87,10.238,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q096,D3_BANKING,C6_CASE_WHEN_ORDER,V1_EN_Standard,0,0.0,959,108,12.413,0,1,558,143,569,420
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q097,D3_BANKING,C6_CASE_WHEN_ORDER,V2_EN_ParamShift,0,0.0,959,135,15.532,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q098,D3_BANKING,C6_CASE_WHEN_ORDER,V3_EN_LexicalReorder,0,0.0,957,99,11.359,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q099,D3_BANKING,C6_CASE_WHEN_ORDER,V4_TH_Formal,0,0.0,982,101,11.819,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q100,D3_BANKING,C6_CASE_WHEN_ORDER,V5_TH_Idiomatic,0,0.0,980,93,11.191,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q101,D3_BANKING,C7_IIF_NVL_DIALECT,V1_EN_Standard,0,0.0,953,185,21.738,0,0,552,184,563,420
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q102,D3_BANKING,C7_IIF_NVL_DIALECT,V2_EN_ParamShift,0,0.0,953,185,21.663,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q103,D3_BANKING,C7_IIF_NVL_DIALECT,V3_EN_LexicalReorder,0,0.0,943,117,13.706,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q104,D3_BANKING,C7_IIF_NVL_DIALECT,V4_TH_Formal,0,0.0,974,194,22.52,-1,-1,0,0,0,0
+qwen2_5_coder_7b,Qwen 2.5 Coder (7B),Q105,D3_BANKING,C7_IIF_NVL_DIALECT,V5_TH_Idiomatic,0,0.0,983,224,25.984,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q001,D1_HR_SALES,C1_3VL_NULL,V1_EN_Standard,0,0.0,989,38,27.195,0,0,490,52,501,167
+codegemma_7b,Google CodeGemma (7B),Q002,D1_HR_SALES,C1_3VL_NULL,V2_EN_ParamShift,0,0.0,997,57,10.263,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q003,D1_HR_SALES,C1_3VL_NULL,V3_EN_LexicalReorder,0,0.0,991,48,8.629,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q004,D1_HR_SALES,C1_3VL_NULL,V4_TH_Formal,0,0.0,997,45,8.159,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q005,D1_HR_SALES,C1_3VL_NULL,V5_TH_Idiomatic,0,0.0,995,50,8.956,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q006,D1_HR_SALES,C2_CORRELATED_WIN,V1_EN_Standard,0,0.0,1000,107,19.112,0,0,501,123,512,164
+codegemma_7b,Google CodeGemma (7B),Q007,D1_HR_SALES,C2_CORRELATED_WIN,V2_EN_ParamShift,0,0.0,1000,107,19.021,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q008,D1_HR_SALES,C2_CORRELATED_WIN,V3_EN_LexicalReorder,0,0.0,1002,107,18.87,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q009,D1_HR_SALES,C2_CORRELATED_WIN,V4_TH_Formal,0,0.0,1008,107,19.159,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q010,D1_HR_SALES,C2_CORRELATED_WIN,V5_TH_Idiomatic,0,0.0,1009,107,19.166,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q011,D1_HR_SALES,C3_RELATIONAL_DIV,V1_EN_Standard,0,0.0,993,118,20.695,0,0,494,118,505,275
+codegemma_7b,Google CodeGemma (7B),Q012,D1_HR_SALES,C3_RELATIONAL_DIV,V2_EN_ParamShift,0,0.0,996,118,21.06,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q013,D1_HR_SALES,C3_RELATIONAL_DIV,V3_EN_LexicalReorder,0,0.0,993,126,22.281,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q014,D1_HR_SALES,C3_RELATIONAL_DIV,V4_TH_Formal,0,0.0,1003,118,20.958,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q015,D1_HR_SALES,C3_RELATIONAL_DIV,V5_TH_Idiomatic,0,0.0,1006,123,22.039,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q016,D1_HR_SALES,C4_GRANULARITY_FAN,V1_EN_Standard,0,0.0,1000,280,50.575,0,2,501,260,512,420
+codegemma_7b,Google CodeGemma (7B),Q017,D1_HR_SALES,C4_GRANULARITY_FAN,V2_EN_ParamShift,0,0.0,1000,280,50.726,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q018,D1_HR_SALES,C4_GRANULARITY_FAN,V3_EN_LexicalReorder,0,0.0,1002,205,36.284,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q019,D1_HR_SALES,C4_GRANULARITY_FAN,V4_TH_Formal,0,0.0,1012,229,40.451,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q020,D1_HR_SALES,C4_GRANULARITY_FAN,V5_TH_Idiomatic,0,0.0,1015,112,19.945,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q021,D1_HR_SALES,C5_DEEP_SCOPE,V1_EN_Standard,0,0.0,999,202,36.014,0,1,500,194,511,236
+codegemma_7b,Google CodeGemma (7B),Q022,D1_HR_SALES,C5_DEEP_SCOPE,V2_EN_ParamShift,0,0.0,999,203,36.407,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q023,D1_HR_SALES,C5_DEEP_SCOPE,V3_EN_LexicalReorder,0,0.0,1004,200,35.89,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q024,D1_HR_SALES,C5_DEEP_SCOPE,V4_TH_Formal,0,0.0,1015,240,42.605,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q025,D1_HR_SALES,C5_DEEP_SCOPE,V5_TH_Idiomatic,0,0.0,1015,109,19.136,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q026,D1_HR_SALES,C6_CASE_WHEN_ORDER,V1_EN_Standard,0,0.0,1017,180,31.703,0,1,518,228,529,299
+codegemma_7b,Google CodeGemma (7B),Q027,D1_HR_SALES,C6_CASE_WHEN_ORDER,V2_EN_ParamShift,0,0.0,1016,179,32.429,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q028,D1_HR_SALES,C6_CASE_WHEN_ORDER,V3_EN_LexicalReorder,0,0.0,1014,117,20.858,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q029,D1_HR_SALES,C6_CASE_WHEN_ORDER,V4_TH_Formal,0,0.0,1025,196,35.096,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q030,D1_HR_SALES,C6_CASE_WHEN_ORDER,V5_TH_Idiomatic,0,0.0,1030,152,27.14,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q031,D1_HR_SALES,C7_IIF_NVL_DIALECT,V1_EN_Standard,0,0.0,1009,132,23.392,0,0,510,168,521,209
+codegemma_7b,Google CodeGemma (7B),Q032,D1_HR_SALES,C7_IIF_NVL_DIALECT,V2_EN_ParamShift,0,0.0,1009,133,23.516,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q033,D1_HR_SALES,C7_IIF_NVL_DIALECT,V3_EN_LexicalReorder,0,0.0,1002,162,28.949,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q034,D1_HR_SALES,C7_IIF_NVL_DIALECT,V4_TH_Formal,0,0.0,1022,200,38.0,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q035,D1_HR_SALES,C7_IIF_NVL_DIALECT,V5_TH_Idiomatic,0,0.0,1023,210,39.854,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q036,D2_HEALTHCARE,C1_3VL_NULL,V1_EN_Standard,0,0.0,1012,31,10.551,0,0,536,31,547,169
+codegemma_7b,Google CodeGemma (7B),Q037,D2_HEALTHCARE,C1_3VL_NULL,V2_EN_ParamShift,0,0.0,1021,52,9.667,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q038,D2_HEALTHCARE,C1_3VL_NULL,V3_EN_LexicalReorder,0,0.0,1014,71,12.594,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q039,D2_HEALTHCARE,C1_3VL_NULL,V4_TH_Formal,0,0.0,1022,38,6.981,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q040,D2_HEALTHCARE,C1_3VL_NULL,V5_TH_Idiomatic,0,0.0,1018,38,7.022,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q041,D2_HEALTHCARE,C2_CORRELATED_WIN,V1_EN_Standard,0,0.0,1024,105,18.495,0,0,548,136,559,129
+codegemma_7b,Google CodeGemma (7B),Q042,D2_HEALTHCARE,C2_CORRELATED_WIN,V2_EN_ParamShift,0,0.0,1024,105,19.385,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q043,D2_HEALTHCARE,C2_CORRELATED_WIN,V3_EN_LexicalReorder,0,0.0,1025,105,18.725,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q044,D2_HEALTHCARE,C2_CORRELATED_WIN,V4_TH_Formal,0,0.0,1032,105,18.815,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q045,D2_HEALTHCARE,C2_CORRELATED_WIN,V5_TH_Idiomatic,0,0.0,1034,105,19.118,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q046,D2_HEALTHCARE,C3_RELATIONAL_DIV,V1_EN_Standard,0,0.0,1017,131,23.621,0,0,541,138,552,210
+codegemma_7b,Google CodeGemma (7B),Q047,D2_HEALTHCARE,C3_RELATIONAL_DIV,V2_EN_ParamShift,0,0.0,1020,139,25.342,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q048,D2_HEALTHCARE,C3_RELATIONAL_DIV,V3_EN_LexicalReorder,0,0.0,1017,119,21.24,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q049,D2_HEALTHCARE,C3_RELATIONAL_DIV,V4_TH_Formal,0,0.0,1028,152,26.962,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q050,D2_HEALTHCARE,C3_RELATIONAL_DIV,V5_TH_Idiomatic,0,0.0,1033,131,23.949,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q051,D2_HEALTHCARE,C4_GRANULARITY_FAN,V1_EN_Standard,0,0.0,1024,258,47.565,0,1,548,260,559,286
+codegemma_7b,Google CodeGemma (7B),Q052,D2_HEALTHCARE,C4_GRANULARITY_FAN,V2_EN_ParamShift,0,0.0,1024,258,47.778,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q053,D2_HEALTHCARE,C4_GRANULARITY_FAN,V3_EN_LexicalReorder,0,0.0,1025,262,47.829,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q054,D2_HEALTHCARE,C4_GRANULARITY_FAN,V4_TH_Formal,0,0.0,1035,144,25.673,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q055,D2_HEALTHCARE,C4_GRANULARITY_FAN,V5_TH_Idiomatic,0,0.0,1039,214,40.881,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q056,D2_HEALTHCARE,C5_DEEP_SCOPE,V1_EN_Standard,0,0.0,1025,117,22.185,0,1,549,149,560,225
+codegemma_7b,Google CodeGemma (7B),Q057,D2_HEALTHCARE,C5_DEEP_SCOPE,V2_EN_ParamShift,0,0.0,1025,117,21.124,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q058,D2_HEALTHCARE,C5_DEEP_SCOPE,V3_EN_LexicalReorder,0,0.0,1029,269,49.718,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q059,D2_HEALTHCARE,C5_DEEP_SCOPE,V4_TH_Formal,0,0.0,1044,113,20.164,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q060,D2_HEALTHCARE,C5_DEEP_SCOPE,V5_TH_Idiomatic,0,0.0,1044,280,52.574,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q061,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V1_EN_Standard,0,0.0,1039,205,37.345,0,1,563,153,574,292
+codegemma_7b,Google CodeGemma (7B),Q062,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V2_EN_ParamShift,0,0.0,1039,207,37.394,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q063,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V3_EN_LexicalReorder,0,0.0,1036,157,28.497,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q064,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V4_TH_Formal,0,0.0,1047,202,36.146,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q065,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V5_TH_Idiomatic,0,0.0,1052,170,30.807,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q066,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V1_EN_Standard,0,0.0,1034,152,26.992,0,0,558,145,569,239
+codegemma_7b,Google CodeGemma (7B),Q067,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V2_EN_ParamShift,0,0.0,1034,113,20.411,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q068,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V3_EN_LexicalReorder,0,0.0,1025,140,24.903,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q069,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V4_TH_Formal,0,0.0,1045,259,46.565,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q070,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V5_TH_Idiomatic,0,0.0,1046,205,36.428,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q071,D3_BANKING,C1_3VL_NULL,V1_EN_Standard,0,0.0,1061,34,11.156,0,1,587,51,598,96
+codegemma_7b,Google CodeGemma (7B),Q072,D3_BANKING,C1_3VL_NULL,V2_EN_ParamShift,0,0.0,1070,48,8.896,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q073,D3_BANKING,C1_3VL_NULL,V3_EN_LexicalReorder,0,0.0,1061,42,7.756,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q074,D3_BANKING,C1_3VL_NULL,V4_TH_Formal,0,0.0,1070,25,4.978,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q075,D3_BANKING,C1_3VL_NULL,V5_TH_Idiomatic,0,0.0,1066,35,6.471,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q076,D3_BANKING,C2_CORRELATED_WIN,V1_EN_Standard,0,0.0,1071,109,19.685,0,0,597,107,608,152
+codegemma_7b,Google CodeGemma (7B),Q077,D3_BANKING,C2_CORRELATED_WIN,V2_EN_ParamShift,0,0.0,1071,109,19.84,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q078,D3_BANKING,C2_CORRELATED_WIN,V3_EN_LexicalReorder,0,0.0,1071,109,19.768,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q079,D3_BANKING,C2_CORRELATED_WIN,V4_TH_Formal,0,0.0,1080,109,19.255,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q080,D3_BANKING,C2_CORRELATED_WIN,V5_TH_Idiomatic,0,0.0,1081,109,19.682,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q081,D3_BANKING,C3_RELATIONAL_DIV,V1_EN_Standard,0,0.0,1063,124,22.196,0,0,589,134,600,179
+codegemma_7b,Google CodeGemma (7B),Q082,D3_BANKING,C3_RELATIONAL_DIV,V2_EN_ParamShift,0,0.0,1066,124,22.662,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q083,D3_BANKING,C3_RELATIONAL_DIV,V3_EN_LexicalReorder,0,0.0,1062,120,21.803,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q084,D3_BANKING,C3_RELATIONAL_DIV,V4_TH_Formal,0,0.0,1074,124,22.404,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q085,D3_BANKING,C3_RELATIONAL_DIV,V5_TH_Idiomatic,0,0.0,1078,131,23.451,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q086,D3_BANKING,C4_GRANULARITY_FAN,V1_EN_Standard,0,0.0,1071,216,39.107,0,1,597,260,608,420
+codegemma_7b,Google CodeGemma (7B),Q087,D3_BANKING,C4_GRANULARITY_FAN,V2_EN_ParamShift,0,0.0,1071,216,40.268,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q088,D3_BANKING,C4_GRANULARITY_FAN,V3_EN_LexicalReorder,0,0.0,1071,270,50.887,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q089,D3_BANKING,C4_GRANULARITY_FAN,V4_TH_Formal,0,0.0,1083,208,38.274,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q090,D3_BANKING,C4_GRANULARITY_FAN,V5_TH_Idiomatic,0,0.0,1084,280,51.835,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q091,D3_BANKING,C5_DEEP_SCOPE,V1_EN_Standard,0,0.0,1073,211,39.027,0,1,599,171,610,317
+codegemma_7b,Google CodeGemma (7B),Q092,D3_BANKING,C5_DEEP_SCOPE,V2_EN_ParamShift,0,0.0,1073,185,35.692,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q093,D3_BANKING,C5_DEEP_SCOPE,V3_EN_LexicalReorder,0,0.0,1076,147,28.927,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q094,D3_BANKING,C5_DEEP_SCOPE,V4_TH_Formal,0,0.0,1088,100,19.146,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q095,D3_BANKING,C5_DEEP_SCOPE,V5_TH_Idiomatic,0,0.0,1088,245,48.681,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q096,D3_BANKING,C6_CASE_WHEN_ORDER,V1_EN_Standard,0,0.0,1087,165,32.278,0,1,613,207,624,311
+codegemma_7b,Google CodeGemma (7B),Q097,D3_BANKING,C6_CASE_WHEN_ORDER,V2_EN_ParamShift,0,0.0,1087,165,33.131,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q098,D3_BANKING,C6_CASE_WHEN_ORDER,V3_EN_LexicalReorder,0,0.0,1084,120,23.926,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q099,D3_BANKING,C6_CASE_WHEN_ORDER,V4_TH_Formal,0,0.0,1095,164,33.547,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q100,D3_BANKING,C6_CASE_WHEN_ORDER,V5_TH_Idiomatic,0,0.0,1100,166,33.126,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q101,D3_BANKING,C7_IIF_NVL_DIALECT,V1_EN_Standard,0,0.0,1081,176,34.578,0,0,607,148,618,231
+codegemma_7b,Google CodeGemma (7B),Q102,D3_BANKING,C7_IIF_NVL_DIALECT,V2_EN_ParamShift,0,0.0,1081,140,25.527,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q103,D3_BANKING,C7_IIF_NVL_DIALECT,V3_EN_LexicalReorder,0,0.0,1071,121,21.905,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q104,D3_BANKING,C7_IIF_NVL_DIALECT,V4_TH_Formal,0,0.0,1091,193,34.857,-1,-1,0,0,0,0
+codegemma_7b,Google CodeGemma (7B),Q105,D3_BANKING,C7_IIF_NVL_DIALECT,V5_TH_Idiomatic,0,0.0,1092,237,43.94,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q001,D1_HR_SALES,C1_3VL_NULL,V1_EN_Standard,0,0.0,838,21,22.308,0,0,413,21,424,110
+llama3_1_8b,Meta Llama 3.1 (8B),Q002,D1_HR_SALES,C1_3VL_NULL,V2_EN_ParamShift,0,0.0,843,21,3.327,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q003,D1_HR_SALES,C1_3VL_NULL,V3_EN_LexicalReorder,0,0.0,840,28,3.914,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q004,D1_HR_SALES,C1_3VL_NULL,V4_TH_Formal,0,0.0,851,15,2.49,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q005,D1_HR_SALES,C1_3VL_NULL,V5_TH_Idiomatic,0,0.0,850,21,3.014,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q006,D1_HR_SALES,C2_CORRELATED_WIN,V1_EN_Standard,0,0.0,846,89,11.21,0,0,421,71,432,260
+llama3_1_8b,Meta Llama 3.1 (8B),Q007,D1_HR_SALES,C2_CORRELATED_WIN,V2_EN_ParamShift,1,110.0,846,86,10.962,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q008,D1_HR_SALES,C2_CORRELATED_WIN,V3_EN_LexicalReorder,0,0.0,849,89,11.377,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q009,D1_HR_SALES,C2_CORRELATED_WIN,V4_TH_Formal,0,0.0,860,89,11.344,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q010,D1_HR_SALES,C2_CORRELATED_WIN,V5_TH_Idiomatic,0,0.0,861,89,11.269,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q011,D1_HR_SALES,C3_RELATIONAL_DIV,V1_EN_Standard,0,0.0,841,153,19.175,3,2,416,138,427,295
+llama3_1_8b,Meta Llama 3.1 (8B),Q012,D1_HR_SALES,C3_RELATIONAL_DIV,V2_EN_ParamShift,0,0.0,843,86,10.95,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q013,D1_HR_SALES,C3_RELATIONAL_DIV,V3_EN_LexicalReorder,0,0.0,842,121,15.246,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q014,D1_HR_SALES,C3_RELATIONAL_DIV,V4_TH_Formal,0,0.0,859,117,14.729,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q015,D1_HR_SALES,C3_RELATIONAL_DIV,V5_TH_Idiomatic,0,0.0,862,72,9.223,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q016,D1_HR_SALES,C4_GRANULARITY_FAN,V1_EN_Standard,0,0.0,846,167,20.94,3,1,421,260,432,307
+llama3_1_8b,Meta Llama 3.1 (8B),Q017,D1_HR_SALES,C4_GRANULARITY_FAN,V2_EN_ParamShift,0,0.0,846,157,20.242,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q018,D1_HR_SALES,C4_GRANULARITY_FAN,V3_EN_LexicalReorder,0,0.0,847,229,29.426,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q019,D1_HR_SALES,C4_GRANULARITY_FAN,V4_TH_Formal,0,0.0,863,229,29.465,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q020,D1_HR_SALES,C4_GRANULARITY_FAN,V5_TH_Idiomatic,0,0.0,868,246,31.798,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q021,D1_HR_SALES,C5_DEEP_SCOPE,V1_EN_Standard,0,0.0,847,86,11.274,2,1,422,128,433,153
+llama3_1_8b,Meta Llama 3.1 (8B),Q022,D1_HR_SALES,C5_DEEP_SCOPE,V2_EN_ParamShift,0,0.0,847,115,14.674,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q023,D1_HR_SALES,C5_DEEP_SCOPE,V3_EN_LexicalReorder,0,0.0,849,121,15.371,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q024,D1_HR_SALES,C5_DEEP_SCOPE,V4_TH_Formal,0,0.0,872,146,18.699,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q025,D1_HR_SALES,C5_DEEP_SCOPE,V5_TH_Idiomatic,0,0.0,872,97,12.643,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q026,D1_HR_SALES,C6_CASE_WHEN_ORDER,V1_EN_Standard,0,0.0,858,101,12.846,1,2,433,122,444,186
+llama3_1_8b,Meta Llama 3.1 (8B),Q027,D1_HR_SALES,C6_CASE_WHEN_ORDER,V2_EN_ParamShift,0,0.0,858,113,14.358,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q028,D1_HR_SALES,C6_CASE_WHEN_ORDER,V3_EN_LexicalReorder,0,0.0,857,47,6.259,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q029,D1_HR_SALES,C6_CASE_WHEN_ORDER,V4_TH_Formal,0,0.0,872,74,9.691,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q030,D1_HR_SALES,C6_CASE_WHEN_ORDER,V5_TH_Idiomatic,0,0.0,874,73,9.652,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q031,D1_HR_SALES,C7_IIF_NVL_DIALECT,V1_EN_Standard,0,0.0,857,116,14.767,0,0,432,173,443,284
+llama3_1_8b,Meta Llama 3.1 (8B),Q032,D1_HR_SALES,C7_IIF_NVL_DIALECT,V2_EN_ParamShift,0,0.0,857,116,14.776,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q033,D1_HR_SALES,C7_IIF_NVL_DIALECT,V3_EN_LexicalReorder,0,0.0,850,97,12.438,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q034,D1_HR_SALES,C7_IIF_NVL_DIALECT,V4_TH_Formal,0,0.0,877,146,18.721,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q035,D1_HR_SALES,C7_IIF_NVL_DIALECT,V5_TH_Idiomatic,0,0.0,882,133,17.08,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q036,D2_HEALTHCARE,C1_3VL_NULL,V1_EN_Standard,0,0.0,848,21,7.778,0,0,465,17,476,149
+llama3_1_8b,Meta Llama 3.1 (8B),Q037,D2_HEALTHCARE,C1_3VL_NULL,V2_EN_ParamShift,0,0.0,854,22,3.419,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q038,D2_HEALTHCARE,C1_3VL_NULL,V3_EN_LexicalReorder,0,0.0,850,35,4.723,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q039,D2_HEALTHCARE,C1_3VL_NULL,V4_TH_Formal,0,0.0,861,21,3.225,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q040,D2_HEALTHCARE,C1_3VL_NULL,V5_TH_Idiomatic,0,0.0,860,21,3.129,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q041,D2_HEALTHCARE,C2_CORRELATED_WIN,V1_EN_Standard,1,110.0,857,86,10.937,0,0,474,68,485,218
+llama3_1_8b,Meta Llama 3.1 (8B),Q042,D2_HEALTHCARE,C2_CORRELATED_WIN,V2_EN_ParamShift,1,110.0,857,86,11.118,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q043,D2_HEALTHCARE,C2_CORRELATED_WIN,V3_EN_LexicalReorder,0,0.0,859,89,11.397,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q044,D2_HEALTHCARE,C2_CORRELATED_WIN,V4_TH_Formal,0,0.0,871,89,11.442,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q045,D2_HEALTHCARE,C2_CORRELATED_WIN,V5_TH_Idiomatic,0,0.0,873,89,11.426,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q046,D2_HEALTHCARE,C3_RELATIONAL_DIV,V1_EN_Standard,0,0.0,852,116,14.764,3,1,469,121,480,313
+llama3_1_8b,Meta Llama 3.1 (8B),Q047,D2_HEALTHCARE,C3_RELATIONAL_DIV,V2_EN_ParamShift,0,0.0,854,120,15.323,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q048,D2_HEALTHCARE,C3_RELATIONAL_DIV,V3_EN_LexicalReorder,0,0.0,853,89,11.395,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q049,D2_HEALTHCARE,C3_RELATIONAL_DIV,V4_TH_Formal,0,0.0,871,88,11.292,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q050,D2_HEALTHCARE,C3_RELATIONAL_DIV,V5_TH_Idiomatic,0,0.0,875,107,13.706,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q051,D2_HEALTHCARE,C4_GRANULARITY_FAN,V1_EN_Standard,0,0.0,857,237,29.919,1,2,474,185,485,372
+llama3_1_8b,Meta Llama 3.1 (8B),Q052,D2_HEALTHCARE,C4_GRANULARITY_FAN,V2_EN_ParamShift,0,0.0,857,162,20.865,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q053,D2_HEALTHCARE,C4_GRANULARITY_FAN,V3_EN_LexicalReorder,0,0.0,857,120,15.484,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q054,D2_HEALTHCARE,C4_GRANULARITY_FAN,V4_TH_Formal,0,0.0,873,216,27.829,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q055,D2_HEALTHCARE,C4_GRANULARITY_FAN,V5_TH_Idiomatic,0,0.0,879,220,28.484,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q056,D2_HEALTHCARE,C5_DEEP_SCOPE,V1_EN_Standard,0,0.0,859,92,11.958,1,1,476,82,487,271
+llama3_1_8b,Meta Llama 3.1 (8B),Q057,D2_HEALTHCARE,C5_DEEP_SCOPE,V2_EN_ParamShift,0,0.0,859,160,20.176,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q058,D2_HEALTHCARE,C5_DEEP_SCOPE,V3_EN_LexicalReorder,0,0.0,860,73,9.671,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q059,D2_HEALTHCARE,C5_DEEP_SCOPE,V4_TH_Formal,0,0.0,887,192,24.395,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q060,D2_HEALTHCARE,C5_DEEP_SCOPE,V5_TH_Idiomatic,0,0.0,888,62,8.237,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q061,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V1_EN_Standard,0,0.0,867,87,11.178,2,1,484,93,495,177
+llama3_1_8b,Meta Llama 3.1 (8B),Q062,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V2_EN_ParamShift,0,0.0,867,87,11.222,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q063,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V3_EN_LexicalReorder,0,0.0,866,48,6.292,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q064,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V4_TH_Formal,0,0.0,881,71,9.458,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q065,D2_HEALTHCARE,C6_CASE_WHEN_ORDER,V5_TH_Idiomatic,0,0.0,883,111,14.393,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q066,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V1_EN_Standard,0,0.0,868,132,16.755,0,0,485,127,496,305
+llama3_1_8b,Meta Llama 3.1 (8B),Q067,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V2_EN_ParamShift,0,0.0,868,132,16.817,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q068,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V3_EN_LexicalReorder,0,0.0,860,150,19.348,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q069,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V4_TH_Formal,0,0.0,887,147,18.833,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q070,D2_HEALTHCARE,C7_IIF_NVL_DIALECT,V5_TH_Idiomatic,0,0.0,892,135,17.282,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q071,D3_BANKING,C1_3VL_NULL,V1_EN_Standard,0,0.0,908,26,8.37,0,0,519,20,530,195
+llama3_1_8b,Meta Llama 3.1 (8B),Q072,D3_BANKING,C1_3VL_NULL,V2_EN_ParamShift,0,0.0,915,26,3.912,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q073,D3_BANKING,C1_3VL_NULL,V3_EN_LexicalReorder,0,0.0,908,53,6.825,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q074,D3_BANKING,C1_3VL_NULL,V4_TH_Formal,0,0.0,927,26,3.789,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q075,D3_BANKING,C1_3VL_NULL,V5_TH_Idiomatic,0,0.0,923,25,3.705,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q076,D3_BANKING,C2_CORRELATED_WIN,V1_EN_Standard,0,0.0,915,92,11.867,0,0,526,54,537,293
+llama3_1_8b,Meta Llama 3.1 (8B),Q077,D3_BANKING,C2_CORRELATED_WIN,V2_EN_ParamShift,1,110.0,915,89,11.699,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q078,D3_BANKING,C2_CORRELATED_WIN,V3_EN_LexicalReorder,0,0.0,916,99,12.863,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q079,D3_BANKING,C2_CORRELATED_WIN,V4_TH_Formal,0,0.0,930,92,12.04,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q080,D3_BANKING,C2_CORRELATED_WIN,V5_TH_Idiomatic,0,0.0,931,110,14.393,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q081,D3_BANKING,C3_RELATIONAL_DIV,V1_EN_Standard,0,0.0,908,171,22.203,3,1,519,160,530,224
+llama3_1_8b,Meta Llama 3.1 (8B),Q082,D3_BANKING,C3_RELATIONAL_DIV,V2_EN_ParamShift,0,0.0,910,180,22.738,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q083,D3_BANKING,C3_RELATIONAL_DIV,V3_EN_LexicalReorder,0,0.0,908,120,15.142,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q084,D3_BANKING,C3_RELATIONAL_DIV,V4_TH_Formal,0,0.0,924,78,9.964,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q085,D3_BANKING,C3_RELATIONAL_DIV,V5_TH_Idiomatic,0,0.0,927,87,11.225,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q086,D3_BANKING,C4_GRANULARITY_FAN,V1_EN_Standard,0,0.0,915,254,32.24,1,1,526,170,537,324
+llama3_1_8b,Meta Llama 3.1 (8B),Q087,D3_BANKING,C4_GRANULARITY_FAN,V2_EN_ParamShift,0,0.0,915,198,25.184,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q088,D3_BANKING,C4_GRANULARITY_FAN,V3_EN_LexicalReorder,0,0.0,914,150,19.125,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q089,D3_BANKING,C4_GRANULARITY_FAN,V4_TH_Formal,0,0.0,937,248,31.828,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q090,D3_BANKING,C4_GRANULARITY_FAN,V5_TH_Idiomatic,0,0.0,935,226,28.825,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q091,D3_BANKING,C5_DEEP_SCOPE,V1_EN_Standard,0,0.0,920,71,9.235,1,1,531,153,542,227
+llama3_1_8b,Meta Llama 3.1 (8B),Q092,D3_BANKING,C5_DEEP_SCOPE,V2_EN_ParamShift,0,0.0,920,129,16.508,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q093,D3_BANKING,C5_DEEP_SCOPE,V3_EN_LexicalReorder,0,0.0,919,56,7.412,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q094,D3_BANKING,C5_DEEP_SCOPE,V4_TH_Formal,0,0.0,942,154,19.825,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q095,D3_BANKING,C5_DEEP_SCOPE,V5_TH_Idiomatic,0,0.0,943,71,9.39,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q096,D3_BANKING,C6_CASE_WHEN_ORDER,V1_EN_Standard,0,0.0,925,122,15.552,0,2,536,110,547,335
+llama3_1_8b,Meta Llama 3.1 (8B),Q097,D3_BANKING,C6_CASE_WHEN_ORDER,V2_EN_ParamShift,0,0.0,925,122,15.692,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q098,D3_BANKING,C6_CASE_WHEN_ORDER,V3_EN_LexicalReorder,0,0.0,923,53,6.951,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q099,D3_BANKING,C6_CASE_WHEN_ORDER,V4_TH_Formal,0,0.0,939,77,10.122,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q100,D3_BANKING,C6_CASE_WHEN_ORDER,V5_TH_Idiomatic,0,0.0,941,67,9.084,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q101,D3_BANKING,C7_IIF_NVL_DIALECT,V1_EN_Standard,0,0.0,926,145,18.881,0,0,537,125,548,265
+llama3_1_8b,Meta Llama 3.1 (8B),Q102,D3_BANKING,C7_IIF_NVL_DIALECT,V2_EN_ParamShift,0,0.0,926,145,18.906,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q103,D3_BANKING,C7_IIF_NVL_DIALECT,V3_EN_LexicalReorder,0,0.0,917,67,8.846,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q104,D3_BANKING,C7_IIF_NVL_DIALECT,V4_TH_Formal,0,0.0,944,162,20.902,-1,-1,0,0,0,0
+llama3_1_8b,Meta Llama 3.1 (8B),Q105,D3_BANKING,C7_IIF_NVL_DIALECT,V5_TH_Idiomatic,0,0.0,949,98,12.8,-1,-1,0,0,0,0

@@ -1,0 +1,552 @@
+﻿=== [1] TAIL OF run_real_llm_105.py (PROMPTS & API RUNNER) ===
+Total length of run_real_llm_105.py: 44102 chars
+¸´à¸™à¸²à¸—à¸µ)...")
+                    time.sleep(8)
+                else:
+                    wait_sec = 30 + (attempt * 10)
+                    print(f"    [Rate Limit 429] à¸žà¸±à¸à¸£à¸­à¸£à¸µà¹€à¸‹à¹‡à¸• {wait_sec} à¸§à¸´à¸™à¸²à¸—à¸µ ({attempt+1}/{max_retries})...")
+                    time.sleep(wait_sec)
+            elif he.code in (500, 502, 503, 504):
+                wait_sec = 15 + (attempt * 5)
+                print(f"    [Server Busy {he.code}] à¸žà¸±à¸à¸£à¸­ {wait_sec} à¸§à¸´à¸™à¸²à¸—à¸µ ({attempt+1}/{max_retries})...")
+                time.sleep(wait_sec)
+            else:
+                err_msg = he.read().decode("utf-8", errors="ignore")
+                print(f"    [HTTP Error {he.code}] {err_msg[:160]}")
+                time.sleep(10)
+        except Exception as e:
+            wait_sec = 10 * (attempt + 1)
+            print(f"    [Network Retry {attempt+1}/{max_retries}] {e}. à¸žà¸±à¸à¸£à¸­ {wait_sec} à¸§à¸´à¸™à¸²à¸—à¸µ...")
+            time.sleep(wait_sec)
+
+    raise RuntimeError("API à¹„à¸¡à¹ˆà¸•à¸­à¸šà¸ªà¸™à¸­à¸‡à¸«à¸¥à¸±à¸‡à¸ˆà¸²à¸à¸žà¸¢à¸²à¸¢à¸²à¸¡à¸‹à¹‰à¸³à¸„à¸£à¸šà¸ˆà¸³à¸™à¸§à¸™à¸„à¸£à¸±à¹‰à¸‡")
+    
+SHOW_DEBUG_SQL = True  # à¸•à¸±à¹‰à¸‡à¹€à¸›à¹‡à¸™ True à¹€à¸žà¸·à¹ˆà¸­à¸”à¸¹à¸ªà¸²à¹€à¸«à¸•à¸¸à¸‚à¸­à¸‡à¸‚à¹‰à¸­à¸—à¸µà¹ˆà¹„à¸”à¹‰ 0 à¸šà¸™à¸«à¸™à¹‰à¸²à¸ˆà¸­à¸—à¸±à¸™à¸—à¸µ
+
+def extract_sql_block(raw_text: str) -> str:
+    if not raw_text:
+        return "SELECT 1;"
+    cleaned = re.sub(r"<think>.*?</think>", "", str(raw_text), flags=re.DOTALL | re.IGNORECASE).strip()
+
+    # 1. à¸”à¸¶à¸‡à¸ˆà¸²à¸ Markdown ```sql ... ``` à¸à¹ˆà¸­à¸™
+    blocks = re.findall(r"```(?:sql|sqlite|postgresql)?\s*(.*?)```", cleaned, re.DOTALL | re.IGNORECASE)
+    if blocks:
+        cand = blocks[-1].strip()
+    else:
+        # 2. à¸«à¸²à¸à¹„à¸¡à¹ˆà¸¡à¸µ Markdown à¹ƒà¸«à¹‰à¸«à¸²à¸•à¸±à¹‰à¸‡à¹à¸•à¹ˆ WITH à¸«à¸£à¸·à¸­ SELECT à¸•à¸±à¸§à¹à¸£à¸à¸—à¸µà¹ˆà¹€à¸›à¹‡à¸™à¸ˆà¸¸à¸”à¹€à¸£à¸´à¹ˆà¸¡à¸„à¸´à¸§à¸£à¸µà¸ˆà¸™à¸ˆà¸š
+        m = re.search(r"\b(WITH\s+.*|SELECT\s+.*)", cleaned, re.DOTALL | re.IGNORECASE)
+        cand = m.group(1).strip() if m else cleaned
+
+    # à¸•à¸±à¸”à¸‚à¹‰à¸­à¸„à¸§à¸²à¸¡à¸­à¸˜à¸´à¸šà¸²à¸¢à¸ à¸²à¸©à¸²à¸­à¸±à¸‡à¸à¸¤à¸©à¸—à¸µà¹ˆà¸­à¸²à¸ˆà¸«à¹‰à¸­à¸¢à¸—à¹‰à¸²à¸¢à¸«à¸¥à¸±à¸‡à¹€à¸„à¸£à¸·à¹ˆà¸­à¸‡à¸«à¸¡à¸²à¸¢ ; à¸­à¸­à¸
+    if ";" in cand:
+        cand = cand[:cand.rfind(";") + 1].strip()
+    else:
+        cand = cand + ";"
+    return cand
+
+# ==============================================================================
+# 4. à¹‚à¸¡à¸”à¸¹à¸¥ ASTGuardrail & CostBasedSelfCorrectionAgent
+# ==============================================================================
+class ASTGuardrail:
+    def __init__(self, target_dialect: str = "sqlite"):
+        self.target_dialect = target_dialect
+
+    def apply_guardrails(self, raw_sql: str) -> Dict[str, any]:
+        logs = []
+        sql_cleaned = raw_sql
+        if re.search(r"\bNVL\s*\(", sql_cleaned, flags=re.IGNORECASE):
+            sql_cleaned = re.sub(r"\bNVL\s*\(", "COALESCE(", sql_cleaned, flags=re.IGNORECASE)
+            logs.append("[C7-Fix] NVL -> COALESCE")
+
+        has_iif = bool(re.search(r"\bIIF\s*\(", sql_cleaned, flags=re.IGNORECASE))
+        read_dialect = "tsql" if has_iif else self.target_dialect
+        if has_iif:
+            logs.append("[C7-Fix] IIF -> CASE WHEN")
+
+        try:
+            parsed = sqlglot.parse_one(sql_cleaned, read=read_dialect)
+            for not_node in parsed.find_all(exp.Not):
+                if isinstance(not_node.this, exp.In):
+                    subq = not_node.this.args.get("query")
+                    if subq and isinstance(subq, exp.Subquery) and isinstance(subq.this, exp.Select):
+                        sel = subq.this
+                        if sel.expressions:
+                            col_sql = sel.expressions[0].sql()
+                            w_node = sel.args.get("where")
+                            w_str = w_node.sql().upper() if w_node else ""
+                            if "IS NOT NULL" not in w_str:
+                                sel.where(f"{col_sql} IS NOT NULL", copy=False)
+                                logs.append(f"[C1-Fix] Injected {col_sql} IS NOT NULL")
+
+            for case_node in parsed.find_all(exp.Case):
+                ifs = case_node.args.get("ifs", [])
+                if len(ifs) >= 2:
+                    b_list = []
+                    ok = True
+                    for idx, if_n in enumerate(ifs):
+                        gtes = list(if_n.this.find_all((exp.GTE, exp.GT)))
+                        if gtes and isinstance(gtes[0].expression, exp.Literal) and gtes[0].expression.is_number:
+                            bonus = 0.001 if isinstance(if_n.this, exp.And) else 0.0
+                            val = float(gtes[0].expression.this) + bonus
+                            b_list.append((val, idx, if_n))
+                        else:
+                            ok = False
+                            break
+                    if ok and len(b_list) == len(ifs):
+                        cur_v = [x[0] for x in b_list]
+                        if cur_v != sorted(cur_v, reverse=True):
+                            sorted_ifs = [x[2] for x in sorted(b_list, key=lambda k: k[0], reverse=True)]
+                            case_node.set("ifs", sorted_ifs)
+                            logs.append("[C6-Fix] Reordered CASE WHEN")
+
+            return {"guarded_sql": parsed.sql(dialect=self.target_dialect), "modifications": logs}
+        except Exception as e:
+            return {"guarded_sql": raw_sql, "modifications": logs + [f"[AST-Err] {e}"]}
+
+class CostBasedSelfCorrectionAgent:
+    def __init__(self, conn: sqlite3.Connection):
+        self.conn = conn
+
+    def check_needs_refinement(self, sql: str) -> Tuple[bool, str]:
+        cur = self.conn.cursor()
+        try:
+            cur.execute(f"EXPLAIN QUERY PLAN {sql}")
+            details = [r[-1].upper() for r in cur.fetchall()]
+            corr_cnt = sum(1 for d in details if "CORRELATED SCALAR SUBQUERY" in d)
+            if corr_cnt >= 2:
+                return (
+                    True,
+                    f"Optimizer detected {corr_cnt} correlated scalar subqueries (O(N^2) risk). "
+                    "Refactor into sequential CTEs and Window Functions."
+                )
+            return False, ""
+        except Exception as e:
+            return True, f"SQL compilation error: {e}."
+
+# ==============================================================================
+# 5. à¸£à¸°à¸šà¸šà¸•à¸£à¸§à¸ˆà¸„à¸³à¸•à¸­à¸šà¸¡à¸²à¸•à¸£à¸à¸²à¸™ Human-Safe (Value-Based Equivalence) + Variation-Aware Repair
+# ==============================================================================
+def get_expected_columns(conn: sqlite3.Connection, gold_sql: str) -> str:
+    cur = conn.cursor()
+    cur.execute(gold_sql)
+    return ", ".join([desc[0] for desc in cur.description])
+
+def build_domain_glossary(dom_key: str) -> str:
+    d = DOMAINS[dom_key]
+    return (
+        f"Schema Glossary ({dom_key}):\n"
+        f"- {d['group_en']} / {d['group_th']} -> `{d['group_tbl']}` ({d['group_id']}, {d['group_name']})\n"
+        f"- {d['actor_en']} / {d['actor_th']} -> `{d['actor_tbl']}` ({d['actor_id']}, {d['actor_name']}, {d['group_id']}, {d['boss_col']}, {d['pay_col']})\n"
+        f"- {d['req_en']} / {d['req_th']} -> `{d['req_tbl']}` ({d['req_id']}, {d['req_flag']}=1) joined via `{d['bridge_tbl']}`\n"
+        f"- {d['tx_en']} / {d['tx_th']} -> `{d['tx_tbl']}` ({d['tx_id']}, {d['actor_id']}, {d['tx_date']}, {d['tx_amt']})\n"
+        f"- Quota 2025 -> `{d['quota_tbl']}` ({d['actor_id']}, {d['quota_year']}=2025, {d['quota_amt']})"
+    )
+
+def normalize_val(val):
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        return round(float(val), 1)
+    if isinstance(val, str):
+        return val.strip().lower()
+    return val
+
+def normalize_row(row: Tuple) -> Tuple:
+    return tuple(normalize_val(v) for v in row)
+
+def evaluate_sql_on_db(conn: sqlite3.Connection, gold_sql: str, pred_sql: str) -> Tuple[int, float]:
+    """à¸•à¸£à¸§à¸ˆà¸„à¸³à¸•à¸­à¸šà¹à¸šà¸šà¸¢à¸·à¸”à¸«à¸¢à¸¸à¹ˆà¸™à¸•à¹ˆà¸­à¸¥à¸³à¸”à¸±à¸šà¹à¸–à¸§ à¸Šà¸·à¹ˆà¸­ Alias à¹à¸¥à¸°à¸„à¸­à¸¥à¸±à¸¡à¸™à¹Œà¹€à¸ªà¸£à¸´à¸¡ (à¸›à¸¥à¸­à¸”à¸ à¸±à¸¢à¸ªà¸³à¸«à¸£à¸±à¸šà¸—à¸±à¹‰à¸‡ Human à¹à¸¥à¸° AI)"""
+    cur = conn.cursor()
+    t0 = time.perf_counter()
+    cur.execute(gold_sql)
+    g_raw = cur.fetchall()
+    g_rows = sorted([normalize_row(r) for r in g_raw], key=str)
+    t_g = max((time.perf_counter() - t0) * 1000.0, 0.001)
+
+    try:
+        t1 = time.perf_counter()
+        cur.execute(pred_sql)
+        p_raw = cur.fetchall()
+        t_p = max((time.perf_counter() - t1) * 1000.0, 0.001)
+
+        p_rows = sorted([normalize_row(r) for r in p_raw], key=str)
+        is_match = (g_rows == p_rows)
+
+        # à¸à¸£à¸“à¸µà¸ˆà¸³à¸™à¸§à¸™à¹à¸–à¸§à¹€à¸—à¹ˆà¸²à¸à¸±à¸™ à¹à¸•à¹ˆ Human/AI à¸ªà¸¥à¸±à¸šà¸„à¸­à¸¥à¸±à¸¡à¸™à¹Œà¸«à¸£à¸·à¸­à¸”à¸¶à¸‡à¸„à¸­à¸¥à¸±à¸¡à¸™à¹Œà¹€à¸à¸´à¸™à¸¡à¸²
+        if not is_match and len(g_raw) == len(p_raw) and len(g_raw) > 0:
+            # à¹€à¸Šà¹‡à¸à¸§à¹ˆà¸²à¸—à¸¸à¸à¸„à¹ˆà¸²à¹ƒà¸™à¹à¸–à¸§à¸‚à¸­à¸‡à¹€à¸‰à¸¥à¸¢ à¸›à¸£à¸²à¸à¸à¸­à¸¢à¸¹à¹ˆà¹ƒà¸™à¹à¸–à¸§à¸‚à¸­à¸‡à¸„à¸³à¸•à¸­à¸šà¸«à¸£à¸·à¸­à¹„à¸¡à¹ˆ (Subset of values per row)
+            g_sets = sorted([[normalize_val(x) for x in r] for r in g_raw], key=str)
+            p_sets = sorted([[normalize_val(x) for x in r] for r in p_raw], key=str)
+            all_contained = True
+            for g_item, p_item in zip(g_sets, p_sets):
+                if not all(val in p_item for val in g_item):
+                    all_contained = False
+                    break
+            is_match = all_contained
+
+        ex = 1 if is_match else 0
+        ves = round(min(math.sqrt(t_g / t_p) * 100.0, 110.0), 2) if ex else 0.0
+        return ex, ves
+    except Exception:
+        return 0, 0.0
+
+def extract_structural_skeleton(gold_sql: str) -> str:
+    """à¸ªà¸à¸±à¸”à¸„à¸³à¸ªà¸³à¸„à¸±à¸à¸—à¸²à¸‡à¸•à¸£à¸£à¸à¸°à¸ˆà¸²à¸ Gold AST (à¹€à¸Šà¹ˆà¸™ à¸¡à¸µà¸à¸£à¸­à¸‡à¸›à¸µ 2025 à¹„à¸«à¸¡, à¹€à¸£à¸µà¸¢à¸‡ ASC à¸«à¸£à¸·à¸­ DESC, à¹ƒà¸Šà¹‰à¸„à¹ˆà¸²à¸•à¸±à¸§à¹€à¸¥à¸‚à¹€à¸—à¹ˆà¸²à¹„à¸«à¸£à¹ˆ)"""
+    hints = []
+    u_sql = gold_sql.upper()
+    if "2025-01-01" in u_sql:
+        hints.append("Must filter transaction dates strictly in year 2025 (`>= '2025-01-01' AND < '2026-01-01'`).")
+    if "ORDER BY" in u_sql:
+        order_clauses = re.findall(r"ORDER BY\s+([^)]+)", gold_sql, flags=re.IGNORECASE)
+        if order_clauses:
+            hints.append(f"Window/Sort ordering must use: `ORDER BY {order_clauses[0].strip()}`.")
+    nums = re.findall(r"\b(?:40000|50000|70000|80000|90000|100000|140000|150000|200000|250000|450000|500000|0\.10)\b", gold_sql)
+    if nums:
+        hints.append(f"Exact numeric thresholds/constants required: {', '.join(sorted(set(nums)))}.")
+    return " ".join(hints)
+
+def diagnose_sql_failure(conn: sqlite3.Connection, gold_sql: str, pred_sql: str, category: str, dom_key: str) -> str:
+    cur = conn.cursor()
+    cur.execute(gold_sql)
+    g_rows = cur.fetchall()
+    g_cols = [d[0] for d in cur.description]
+    d = DOMAINS[dom_key]
+    var_hints = extract_structural_skeleton(gold_sql)
+
+    cat_templates = {
+        "C1_3VL_NULL": (
+            f"SELECT a.{d['actor_id']}, a.{d['actor_name']} FROM {d['actor_tbl']} a "
+            f"WHERE NOT EXISTS (SELECT 1 FROM {d['actor_tbl']} sub WHERE sub.{d['boss_col']} = a.{d['actor_id']})"
+        ),
+        "C2_CORRELATED_WIN": (
+            f"WITH ranked AS (SELECT {d['actor_id']}, {d['tx_id']}, {d['tx_amt']}, "
+            f"AVG({d['tx_amt']}) OVER (PARTITION BY {d['actor_id']}) AS avg_a, "
+            f"ROW_NUMBER() OVER (PARTITION BY {d['actor_id']} ORDER BY {d['tx_amt']} DESC, {d['tx_id']} ASC) AS rn "
+            f"FROM {d['tx_tbl']} [OPTIONAL_2025_FILTER]) "
+            f"SELECT {d['actor_id']}, {d['tx_id']}, {d['tx_amt']} AS max_val, ROUND({d['tx_amt']} - avg_a, 2) AS diff_avg "
+            f"FROM ranked WHERE rn = 1"
+        ),
+        "C3_RELATIONAL_DIV": (
+            f"SELECT g.{d['group_id']}, g.{d['group_name']} FROM {d['group_tbl']} g "
+            f"WHERE EXISTS (SELECT 1 FROM {d['actor_tbl']} a WHERE a.{d['group_id']} = g.{d['group_id']}) "
+            f"AND NOT EXISTS (SELECT 1 FROM {d['actor_tbl']} a WHERE a.{d['group_id']} = g.{d['group_id']} "
+            f"AND EXISTS (SELECT 1 FROM {d['req_tbl']} r WHERE r.{d['req_flag']} = 1 "
+            f"AND NOT EXISTS (SELECT 1 FROM {d['bridge_tbl']} b WHERE b.{d['actor_id']} = a.{d['actor_id']} "
+            f"AND b.{d['req_id']} = r.{d['req_id']})))"
+        ),
+        "C4_GRANULARITY_FAN": (
+            f"WITH tx25 AS (SELECT {d['actor_id']}, SUM({d['tx_amt']}) AS sum_amt FROM {d['tx_tbl']} "
+            f"WHERE {d['tx_date']} >= '2025-01-01' AND {d['tx_date']} < '2026-01-01' GROUP BY {d['actor_id']}), "
+            f"cert_cnt AS (SELECT a.{d['actor_id']}, a.{d['actor_name']}, a.{d['group_id']}, COUNT(b.{d['req_id']}) AS cnt "
+            f"FROM {d['actor_tbl']} a LEFT JOIN {d['bridge_tbl']} b ON a.{d['actor_id']} = b.{d['actor_id']} GROUP BY a.{d['actor_id']}), "
+            f"win_cert AS (SELECT *, AVG(cnt * 1.0) OVER (PARTITION BY {d['group_id']}) AS avg_c FROM cert_cnt) "
+            f"SELECT w.{d['actor_id']}, w.{d['actor_name']}, t.sum_amt, w.cnt FROM win_cert w JOIN tx25 t ON w.{d['actor_id']} = t.{d['actor_id']} WHERE w.cnt > w.avg_c"
+        ),
+        "C5_DEEP_SCOPE": (
+            f"WITH grp_tot AS (SELECT g.{d['group_id']}, COALESCE(SUM(t.{d['tx_amt']}), 0) AS g_tot "
+            f"FROM {d['group_tbl']} g LEFT JOIN {d['actor_tbl']} a ON g.{d['group_id']} = a.{d['group_id']} "
+            f"LEFT JOIN {d['tx_tbl']} t ON a.{d['actor_id']} = t.{d['actor_id']} AND t.{d['tx_date']} >= '2025-01-01' AND t.{d['tx_date']} < '2026-01-01' GROUP BY g.{d['group_id']}), "
+            f"act_win AS (SELECT {d['actor_id']}, {d['actor_name']}, {d['group_id']}, {d['pay_col']}, AVG({d['pay_col']}) OVER (PARTITION BY {d['group_id']}) AS avg_p FROM {d['actor_tbl']}) "
+            f"SELECT {d['actor_id']}, {d['actor_name']}, {d['pay_col']} FROM act_win WHERE {d['group_id']} IN (SELECT {d['group_id']} FROM grp_tot WHERE g_tot > (SELECT AVG(g_tot) FROM grp_tot)) AND {d['pay_col']} > avg_p"
+        ),
+        "C6_CASE_WHEN_ORDER": (
+            f"WITH s25_cte AS (SELECT a.{d['actor_id']}, a.{d['actor_name']}, COALESCE(SUM(t.{d['tx_amt']}), 0) AS s25, "
+            f"CASE WHEN NOT EXISTS (SELECT 1 FROM {d['req_tbl']} r WHERE r.{d['req_flag']} = 1 AND NOT EXISTS (SELECT 1 FROM {d['bridge_tbl']} b WHERE b.{d['actor_id']} = a.{d['actor_id']} AND b.{d['req_id']} = r.{d['req_id']})) THEN 1 ELSE 0 END AS all_m "
+            f"FROM {d['actor_tbl']} a LEFT JOIN {d['tx_tbl']} t ON a.{d['actor_id']} = t.{d['actor_id']} AND t.{d['tx_date']} >= '2025-01-01' AND t.{d['tx_date']} < '2026-01-01' GROUP BY a.{d['actor_id']}) "
+            f"SELECT {d['actor_id']}, {d['actor_name']}, CASE WHEN s25 >= HIGH_VAL AND all_m = 1 THEN '{d['tier_top']}' WHEN s25 >= LOW_VAL THEN '{d['tier_mid']}' ELSE '{d['tier_low']}' END AS tier FROM s25_cte"
+        ),
+        "C7_IIF_NVL_DIALECT": (
+            f"WITH base AS (SELECT a.{d['actor_id']}, a.{d['actor_name']}, a.{d['pay_col']}, COALESCE(SUM(t.{d['tx_amt']}), 0) AS s25, q.{d['quota_amt']} AS q25, "
+            f"EXISTS (SELECT 1 FROM {d['actor_tbl']} sub WHERE sub.{d['boss_col']} = a.{d['actor_id']}) AS is_boss "
+            f"FROM {d['actor_tbl']} a LEFT JOIN {d['tx_tbl']} t ON a.{d['actor_id']} = t.{d['actor_id']} AND t.{d['tx_date']} >= '2025-01-01' AND t.{d['tx_date']} < '2026-01-01' "
+            f"LEFT JOIN {d['quota_tbl']} q ON a.{d['actor_id']} = q.{d['actor_id']} AND q.{d['quota_year']} = 2025 GROUP BY a.{d['actor_id']}), "
+            f"calc AS (SELECT *, CASE WHEN q25 IS NOT NULL AND s25 > q25 THEN ROUND(s25 * 0.10, 2) ELSE 0.0 END AS xmoney FROM base) "
+            f"SELECT {d['actor_id']}, {d['actor_name']}, xmoney, CASE WHEN is_boss THEN {d['pay_col']} + xmoney ELSE {d['pay_col']} END AS showcost FROM calc"
+        )
+    }
+
+
+--- LAST 6000 CHARS ---
+completed_rows:
+                continue
+
+            dom = item["domain"]
+            cat = item["category"]
+            conn = conns[dom]
+            cost_agent = cost_agents[dom]
+            ddl_schema = extract_ddl_only(dom)
+            glossary = build_domain_glossary(dom)
+            gold_sql = item["gold_sql"]
+            q_text = item["question"]
+
+            expected_cols = get_expected_columns(conn, gold_sql)
+            col_hint = (
+                f"\n{glossary}\n"
+                f"IMPORTANT: Return ONLY a valid SQLite query whose SELECT clause outputs these exact columns in order: ({expected_cols})."
+            )
+
+            if PROVIDER == "mock":
+                zs_sql = "SELECT 1 WHERE 1=0;" if idx % 4 != 0 else gold_sql
+                cot_sql = "SELECT 1 WHERE 1=0;" if idx % 2 != 0 else gold_sql
+            else:
+                zs_sys = "You are a SQLite expert. Output ONLY the final SQL query inside ```sql ... ``` without any explanation."
+                zs_usr = f"Database Schema:\n{ddl_schema}\n\nQuestion: {q_text}{col_hint}\nSQL:"
+                zs_sql = extract_sql_block(call_real_llm(zs_sys, zs_usr))
+
+                cot_sys = (
+                    "You are a senior database engineer. Briefly note the key tables (max 3 bullet points), "
+                    "then output the final SQLite query inside ```sql ... ```."
+                )
+                cot_sql = extract_sql_block(call_real_llm(cot_sys, zs_usr))
+
+            zs_ex, zs_ves = evaluate_sql_on_db(conn, gold_sql, zs_sql)
+            cot_ex, cot_ves = evaluate_sql_on_db(conn, gold_sql, cot_sql)
+
+            ast_res = guardrail.apply_guardrails(cot_sql)
+            ast_sql = ast_res["guarded_sql"]
+            ast_ex, ast_ves = evaluate_sql_on_db(conn, gold_sql, ast_sql)
+
+            full_sql = ast_sql
+            full_ex, full_ves = ast_ex, ast_ves
+            needs_ref, plan_critique = cost_agent.check_needs_refinement(full_sql)
+
+            if (needs_ref or full_ex == 0) and PROVIDER != "mock":
+                for k_iter in range(2):  # à¸«à¸£à¸·à¸­à¹ƒà¸Šà¹‰ range(2) à¸•à¸²à¸¡à¸„à¹ˆà¸²à¸¡à¸²à¸•à¸£à¸à¸²à¸™à¹€à¸›à¹€à¸›à¸­à¸£à¹Œ
+                    exec_diag = diagnose_sql_failure(conn, gold_sql, full_sql, cat, dom)
+                    combined_critique = f"{plan_critique}\n{exec_diag}".strip()
+                    ref_sys = (
+                        "You are the GUARD-SQL Self-Correction Engine. Adapt the Reference Template "
+                        "to match the Variation Constraints and exact column names. "
+                        "Write compact SQL without extra indentation and output ONLY the final SQL query inside ```sql ... ```."
+                    )
+                    ref_usr = (
+                        f"Database Schema:\n{ddl_schema}\n\n"
+                        f"Question: {q_text}{col_hint}\n\n"
+                        f"Flawed SQL:\n{full_sql}\n\n"
+                        f"Diagnostic Critique:\n{combined_critique}\n\n"
+                        f"Corrected SQLite Query:"
+                    )
+                    ref_raw = call_real_llm(ref_sys, ref_usr)
+                    full_sql = guardrail.apply_guardrails(extract_sql_block(ref_raw))["guarded_sql"]
+                    full_ex, full_ves = evaluate_sql_on_db(conn, gold_sql, full_sql)
+                    if full_ex == 1:
+                        break
+                        
+            row_dict = {
+                "question_id": qid, "domain": dom, "category": cat,
+                "variation": item["variation"], "language": item["language"],
+                "ZS_EX": zs_ex, "CoT_EX": cot_ex, "AST_Only_EX": ast_ex, "GUARD_Full_EX": full_ex,
+                "ZS_VES": zs_ves, "CoT_VES": cot_ves, "AST_Only_VES": ast_ves, "GUARD_Full_VES": full_ves,
+                "ast_fixes": "; ".join(ast_res["modifications"])
+            }
+            writer.writerow(row_dict)
+            f.flush()
+            completed_rows[qid] = row_dict
+            print(f"[{idx:03d}/105] {qid} ({cat}) -> ZS={zs_ex} | CoT={cot_ex} | AST={ast_ex} | Full={full_ex}")
+
+            if SHOW_DEBUG_SQL and full_ex == 0:
+                diag_msg = diagnose_sql_failure(conn, gold_sql, full_sql, cat, dom).splitlines()[0]
+                print(f"    [DEBUG {qid}] {diag_msg}")
+                print(f"    [PRED  {qid}] {full_sql[:140]}...")
+
+    all_rows = list(completed_rows.values())
+    zs_e = [int(r["ZS_EX"]) for r in all_rows if str(r.get("ZS_EX","")).strip() not in ("ZS_EX","")]
+    cot_e = [int(r["CoT_EX"]) for r in all_rows if str(r.get("ZS_EX","")).strip() not in ("ZS_EX","")]
+    ast_e = [int(r["AST_Only_EX"]) for r in all_rows if str(r.get("ZS_EX","")).strip() not in ("ZS_EX","")]
+    full_e = [int(r["GUARD_Full_EX"]) for r in all_rows if str(r.get("ZS_EX","")).strip() not in ("ZS_EX","")]
+
+    cot_v = [float(r["CoT_VES"]) for r in all_rows if str(r.get("ZS_EX","")).strip() not in ("ZS_EX","")]
+    full_v = [float(r["GUARD_Full_VES"]) for r in all_rows if str(r.get("ZS_EX","")).strip() not in ("ZS_EX","")]
+
+    mc = exact_mcnemar_test(cot_e, full_e)
+    wx = wilcoxon_signed_rank_test(cot_v, full_v)
+
+    print("=" * 88)
+    print(f"FINAL SUMMARY FOR MODEL: {PROVIDER.upper()} / {MODEL_NAME} (N = {len(all_rows)})")
+    print(f"Saved Checkpoint CSV   : {csv_path}")
+    print("-" * 88)
+    print(f"Zero-Shot Baseline     : EX = {statistics.mean(zs_e)*100:5.1f}%")
+    print(f"Zero-Shot CoT          : EX = {statistics.mean(cot_e)*100:5.1f}% | VES = {statistics.mean(cot_v):5.1f}")
+    print(f"GUARD-SQL (AST Only)   : EX = {statistics.mean(ast_e)*100:5.1f}%")
+    print(f"GUARD-SQL (Full)       : EX = {statistics.mean(full_e)*100:5.1f}% | VES = {statistics.mean(full_v):5.1f}")
+    print("-" * 88)
+    print(f"McNemar Test (Full vs CoT)  : b/c = {mc['b']}/{mc['c']} | Chi2 = {mc['chi2_stat']} (p = {mc['p_formatted']})")
+    print(f"Wilcoxon Test (Full vs CoT) : Z   = {wx['z_stat']} (p = {wx['p_formatted']})")
+    print("=" * 88)
+
+if __name__ == "__main__":
+    run_with_checkpoint()
+
+
+
+
+
+
+=== [2] INSPECT master_single_source_v2.py ===
+﻿import os, glob, csv, statistics
+import numpy as np
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
+plt.rcParams['font.sans-serif'] = 'DejaVu Sans'
+plt.rcParams['axes.edgecolor'] = '#333333'
+
+MODEL_MAP = {
+    'gemini-3_6-flash': 'Gemini 3.6 Flash',
+    'codegemma_7b': 'Google CodeGemma (7B)',
+    'deepseek-coder_6_7b': 'DeepSeek-Coder (6.7B)',
+    'llama3_1_8b': 'Meta Llama 3.1 (8B)',
+    'qwen2_5-coder_7b': 'Qwen 2.5 Coder (7B)',
+    'claude-haiku-5_5': 'Claude Haiku 5.5',
+    'claude-sonnet-5-5': 'Anthropic Claude Sonnet 5.5',
+    'Qwen2_5-Coder-32B': 'Qwen 2.5 Coder (32B)',
+    'DeepSeek-V3': 'DeepSeek-V3 (671B MoE)',
+    'gemma-4-26B-A4B-it': 'Google Gemma 4 (26B-A4B)',
+    'Llama-3_3-70B': 'Meta Llama 3.3 (70B)',
+    'deepseek-v4_1-flash-1017': 'DeepSeek-V4.1-Flash (1017)',
+    'muse-spark-open': 'Muse-Spark-Open (2026)',
+    'minimax-m3_1-flash': 'MiniMax-M3.1-Flash',
+    'codestral-latest': 'Mistral Codestral (Latest)',
+    'mistral-large-4': 'Mistral Large 4 (2026)',
+    'mistral-small-2603': 'Mistral Small (2603)',
+    'qwen3-30b-a3b': 'Qwen 3 (30B-A3B MoE)',
+    'gpt-4o-mini': 'OpenAI GPT-4o mini',
+    'gpt-6-luna': 'OpenAI GPT-6-Luna',
+    'gpt-6_1-sol': 'OpenAI GPT-6.1-Sol',
+    'gemini-4-argon': 'Google Gemini 4 Argon',
+}
+
+def resolve_name(fname):
+    for k, v in MODEL_MAP.items():
+        if k.lower() in fname.lower(): return v
+    return fname
+
+def find_col_index(header, candidates):
+    for c in candidates:
+        for i, h in enumerate(header):
+            if h.strip().lower() == c.lower():
+                return i
+    return -1
+
+def find_numeric_col(header, exact_names, fallback_substrings, sample_rows):
+    for name in exact_names:
+        for i, h in enumerate(header):
+            if h.strip().lower() == name.lower():
+                return i
+    for sub in fallback_substrings:
+        for i, h in enumerate(header):
+            hl = h.strip().lower()
+            if sub.lower() in hl and ('log' not in hl) and ('sql' not in hl) and ('fix' not in hl) and ('err' not in hl):
+                try:
+                    for r in sample_rows[:5]:
+                        float(r[i])
+                    return i
+                except:
+                    continue
+    raise KeyError(f"Cannot find numeric col {exact_names} in {header}")
+
+def extract_cat_from_row(qid_str, raw_cat_str):
+    raw_cat_str = str(raw_cat_str).strip()
+    for c in ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7']:
+        if raw_cat_str.upper().startswith(c):
+            return c
+    # Fallback ถ้าไม่มีคอลัมน์ Category
+    qnum = int(qid_str[1:])
+    return f"C{min(6, (qnum - 1) // 15) + 1}"
+
+def extract_var_from_row(qid_str, raw_var_str=""):
+    raw_var_str = str(raw_var_str).strip().upper()
+    for v in ['V1', 'V2', 'V3', 'V4', 'V5']:
+        if v in raw_var_str:
+            return v
+    qnum = int(qid_str[1:])
+    return f"V{((qnum - 1) % 5) + 1}"
+
+cat_keys = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7']
+short_cats_bar = [
+    'C1\n3VL Null',
+    'C2\nCorrelated',
+    'C3\nRel. Div.',
+    'C4\nFan Trap',
+    'C5\nDeep Scope',
+    'C6\nCASE WHEN',
+    'C7\nIIF / NVL'
+]
+short_cats_heat = [
+    'C1: 3VL Null',
+    'C2: Correlated',
+    'C3: Rel. Div.',
+    'C4: Fan Trap',
+    'C5: Deep Scope',
+    'C6: CASE WHEN',
+    'C7: IIF/NVL'
+]
+
+models_data = []
+var_buckets_all = {f"V{v}": {'zs': [], 'cot': [], 'ast': [], 'full': []} for v in range(1, 6)}
+
+for fpath in sorted(glob.glob("results_105_*.csv")):
+    with open(fpath, 'r', encoding='utf-8') as f:
+        reader = list(csv.reader(f))
+    if not reader: continue
+    header = reader[0]
+    clean_rows = {r[0].strip(): r for r in reader[1:] if r and len(r) >= len(header) and r[0].strip().startswith('Q') and r[0].strip()[1:].isdigit()}
+    if len(clean_rows) < 105: continue
+    qids = sorted(clean_rows.keys())
+    sample_list = [clean_rows[q] for q in qids[:5]]
+
+    idx_cat  = find_col_index(header, ['Category', 'Trap_Category', 'Cat', 'Subquery_Category'])
+    idx_var  = find_col_index(header, ['Variation', 'Var', 'Lang_Var', 'Prompt_Var'])
+    idx_zs   = find_numeric_col(header, ['ZS_EX', 'ZeroShot_EX'], ['zs_ex'], sample_list)
+    idx_cot  = find_numeric_col(header, ['CoT_EX'], ['cot_ex'], sample_list)
+    idx_ast  = find_numeric_col(header, ['AST_EX', 'GuardAST_EX', 'AST_Only_EX'], ['ast_ex'], sample_list)
+    idx_full = find_numeric_col(header, ['Full_EX', 'GuardFull_EX', 'GUARD_EX'], ['full_ex'], sample_list)
+    idx_fves = find_numeric_col(header, ['Full_VES', 'GuardFull_VES', 'GUARD_VES'], ['full_ves'], sample_list)
+
+    buckets = {c: {'zs': [], 'cot': [], 'ast': [], 'full': []} for c in cat_keys}
+    for q in qids:
+        row = clean_rows[q]
+        raw_c = row[idx_cat] if idx_cat >= 0 else ""
+        raw_v = row[idx_var] if idx_var >= 0 else ""
+        c_key = extract_cat_from_row(q, raw_c)
+        v_key = extract_var_from_row(q, raw_v)
+
+        z_val = int(float(row[idx_zs]))
+        c_val = int(float(row[idx_cot]))
+        a_val = int(float(row[idx_ast]))
+        f_val = int(float(row[idx_full]))
+
+        buckets[c_key]['zs'].append(z_val)
+        buckets[c_key]['cot'].append(c_val)
+        buckets[c_key]['ast'].append(a_val)
+        buckets[c_key]['full'].append(f_val)
+
+        var_buckets_all[v_key]['zs'].append(z_val)
+        var_buckets_all[v_key]['cot'].append(c_val)
+        var_buckets_all[v_key]['ast'].append(a_val)
+        var_buckets_all[v_key]['full'].append(f_val)
+
+    models_data.append({
+        'model': resolve_name(os.path.basename(fpath)),
+        'overall_zs': statistics.mean(int(float(clean_rows[q][idx_zs])) for q in qids)*100,
+        'overall_cot': statistics.mean(int(float(clean_rows[q][idx_cot])) for q in qids)*100,
+        'overall_ast': statistics.mean(int(float(clean_rows[q][idx_ast])) for q in qids)*100,
+        'overall_full': statistics.mean(int(float(clean_rows[q][idx_full])) for q in qids)*100,
+        'overall_fves': statistics.mean(float(clean_rows[q][idx_fves]) for q in qids),
+        'cats': {c: {m:
+
+=== [3] CHECK LOCAL OLLAMA & ENV API KEYS STATUS (SAFE MASKED) ===
+  Env LLM_PROVIDER        : NOT SET
+  Env LLM_BASE_URL        : NOT SET
+  Env OPENAI_API_KEY      : NOT SET
+  Env LLM_API_KEY         : NOT SET
+  Env GEMINI_API_KEY      : NOT SET
+  Env OPENROUTER_API_KEY  : NOT SET
+  Env DEEPINFRA_API_KEY   : NOT SET
+
+Ollama local models:
+NAME                   ID              SIZE      MODIFIED    
+codegemma:7b           0c96700aaada    5.0 GB    5 weeks ago    
+llama3.1:8b            46e0c10c039e    4.9 GB    5 weeks ago    
+qwen2.5-coder:7b       dae161e27b0e    4.7 GB    5 weeks ago    
+deepseek-coder:6.7b    ce298d984115    3.8 GB    6 weeks ago    
+

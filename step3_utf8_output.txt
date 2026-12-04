@@ -1,0 +1,409 @@
+﻿=== [1] INSPECT PARENT RAW MODEL CSVs (WITH ACTUAL SQL / TOKENS / TURNS / REGRESSIONS) ===
+Found 22 parent results_105_*.csv files.
+Sample parent file: results_105_gemini_gemini-3_6-flash.csv
+Shape: (105, 14)
+Columns: ['question_id', 'domain', 'category', 'variation', 'language', 'ZS_EX', 'CoT_EX', 'AST_Only_EX', 'GUARD_Full_EX', 'ZS_VES', 'CoT_VES', 'AST_Only_VES', 'GUARD_Full_VES', 'ast_fixes']
+  question_id       domain     category         variation language  ZS_EX  CoT_EX  AST_Only_EX  GUARD_Full_EX  ZS_VES  CoT_VES  AST_Only_VES  GUARD_Full_VES                                 ast_fixes
+0        Q001  D1_HR_SALES  C1_3VL_NULL    V1_EN_Standard       EN      1       1            1              1  102.65    54.33         77.35           77.35  [C1-Fix] Injected manager_id IS NOT NULL
+1        Q002  D1_HR_SALES  C1_3VL_NULL  V2_EN_ParamShift       EN      1       1            1              1   72.20   110.00         70.20           70.20  [C1-Fix] Injected manager_id IS NOT NULL
+
+Parent 22-file sum: b = 1079, c = 6
+Found 6 exact regression cases:
+  -> FILE: results_105_ollama_qwen2_5-coder_7b.csv | KEYS: {'question_id': 'Q022', 'domain': 'D1_HR_SALES', 'category': 'C5_DEEP_SCOPE', 'variation': 'V2_EN_ParamShift', 'language': 'EN', 'ZS_EX': 0, 'CoT_EX': 1, 'AST_Only_EX': 1, 'GUARD_Full_EX': 0, 'ZS_VES': 0.0, 'CoT_VES': 91.39, 'AST_Only_VES': 92.81, 'GUARD_Full_VES': 0.0, 'ast_fixes': nan, '_file': 'results_105_ollama_qwen2_5-coder_7b.csv'}
+  -> FILE: results_105_openai_mistral_mistral-large-4.csv | KEYS: {'question_id': 'Q081', 'domain': 'D3_BANKING', 'category': 'C3_RELATIONAL_DIV', 'variation': 'V1_EN_Standard', 'language': 'EN', 'ZS_EX': 1, 'CoT_EX': 1, 'AST_Only_EX': 1, 'GUARD_Full_EX': 0, 'ZS_VES': 84.52, 'CoT_VES': 65.85, 'AST_Only_VES': 74.5, 'GUARD_Full_VES': 0.0, 'ast_fixes': nan, '_file': 'results_105_openai_mistral_mistral-large-4.csv'}
+  -> FILE: results_105_openai_mistral_mistral-small-2603.csv | KEYS: {'question_id': 'Q011', 'domain': 'D1_HR_SALES', 'category': 'C3_RELATIONAL_DIV', 'variation': 'V1_EN_Standard', 'language': 'EN', 'ZS_EX': 0, 'CoT_EX': 1, 'AST_Only_EX': 1, 'GUARD_Full_EX': 0, 'ZS_VES': 0.0, 'CoT_VES': 52.84, 'AST_Only_VES': 53.33, 'GUARD_Full_VES': 0.0, 'ast_fixes': nan, '_file': 'results_105_openai_mistral_mistral-small-2603.csv'}
+  -> FILE: results_105_openai_openai_gpt-6-luna.csv | KEYS: {'question_id': 'Q014', 'domain': 'D1_HR_SALES', 'category': 'C3_RELATIONAL_DIV', 'variation': 'V4_TH_Formal', 'language': 'EN', 'ZS_EX': 1, 'CoT_EX': 1, 'AST_Only_EX': 1, 'GUARD_Full_EX': 0, 'ZS_VES': 110.0, 'CoT_VES': 92.89, 'AST_Only_VES': 110.0, 'GUARD_Full_VES': 0.0, 'ast_fixes': nan, '_file': 'results_105_openai_openai_gpt-6-luna.csv'}
+  -> FILE: results_105_openai_openai_gpt-6-luna.csv | KEYS: {'question_id': 'Q047', 'domain': 'D2_HEALTHCARE', 'category': 'C3_RELATIONAL_DIV', 'variation': 'V2_EN_ParamShift', 'language': 'EN', 'ZS_EX': 1, 'CoT_EX': 1, 'AST_Only_EX': 1, 'GUARD_Full_EX': 0, 'ZS_VES': 79.29, 'CoT_VES': 108.16, 'AST_Only_VES': 78.08, 'GUARD_Full_VES': 0.0, 'ast_fixes': nan, '_file': 'results_105_openai_openai_gpt-6-luna.csv'}
+  -> FILE: results_105_openai_openai_gpt-6-luna.csv | KEYS: {'question_id': 'Q049', 'domain': 'D2_HEALTHCARE', 'category': 'C3_RELATIONAL_DIV', 'variation': 'V4_TH_Formal', 'language': 'EN', 'ZS_EX': 1, 'CoT_EX': 1, 'AST_Only_EX': 1, 'GUARD_Full_EX': 0, 'ZS_VES': 110.0, 'CoT_VES': 45.35, 'AST_Only_VES': 74.65, 'GUARD_Full_VES': 0.0, 'ast_fixes': nan, '_file': 'results_105_openai_openai_gpt-6-luna.csv'}
+
+=== [2] INSPECT KEY LAB SCRIPTS ===
+
+--- ast_guardrail.py (6887 bytes) ---
+# ไฟล์: 02_guard_sql_engine/ast_guardrail.py
+import re
+import sqlglot
+from sqlglot import exp
+from typing import Tuple, List, Dict
+
+class ASTGuardrail:
+    """
+    โมดูลที่ 1 ของ GUARD-SQL:
+    ตรวจสอบและซ่อมแซมโครงสร้าง SQL ระดับ Abstract Syntax Tree (AST)
+    แก้ปัญหา C1 (3VL Null Trap), C6 (CASE WHEN Order), และ C7 (Dialect IIF/NVL)
+    """
+    def __init__(self, target_dialect: str = "postgres"):
+        self.target_dialect = target_dialect
+
+    def preprocess_proprietary_syntax(self, sql: str) -> Tuple[str, List[str]]:
+        """แปลง NVL -> COALESCE ก่อนเข้า Parser เพื่อรองรับทุก Dialect"""
+        logs = []
+        # แปลง NVL( เป็น COALESCE( แบบไม่สนใจตัวพิมพ์เล็ก-ใหญ่
+        if re.search(r"\bNVL\s*\(", sql, flags=re.IGNORECASE):
+            sql = re.sub(r"\bNVL\s*\(", "COALESCE(", sql, flags=re.IGNORECASE)
+            logs.append("[C7-Fix] Replaced proprietary NVL() with ANSI COALESCE()")
+        return sql, logs
+
+    def _fix_not_in_null_trap(self, expression: exp.Expression, logs: List[str]) -> exp.Expression:
+        """
+        [C1 Guardrail] ค้นหา 'x NOT IN (SELECT y FROM tbl)'
+        และฉีด 'WHERE y IS NOT NULL' เข้าไปใน Subquery ชั้นในเพื่อป้องกัน 3VL Empty Set
+        """
+        for not_node in expression.find_all(exp.Not):
+            in_node = not_node.this
+            if isinstance(in_node, exp.In):
+                # ตรวจสอบว่าภายใน IN(...) เป็น Subquery หรือไม่
+                subquery = in_node.args.get("query")
+                if subquery and isinstance(subquery, exp.Subquery):
+                    select_exp = subquery.this
+                    if isinstance(select_exp, exp.Select) and select_exp.expressions:
+                        first_proj = select_exp.expressions[0]
+                        col_expr = first_proj.this if isinstance(first_proj, exp.Alias) else first_proj
+                        col_sql = col_expr.sql()
+
+                        # เช็คว่าใน WHERE ของ Subquery มี IS NOT NULL อยู่แล้วหรือยัง
+                        existing_where = select_exp.args.get("where")
+                        where_str = existing_where.sql().upper() if existing_where else ""
+                        if "IS NOT NULL" not in where_str:
+                            select_exp.where(f"{col_sql} IS NOT NULL", copy=False)
+                            logs.append(f"[C1-Fix] Injected '{col_sql} IS NOT NULL' into NOT IN subquery")
+        return expression
+
+    def _fix_case_when_specificity(self, expression: exp.Expression, logs: List[str]) -> exp.Expression:
+        """
+        [C6 Guardrail] ตรวจสอบลำดับเงื่อนไขตัวเลขใน CASE WHEN
+        หากเรียง >= ค่าต่ำ (เช่น 50000) ไว้ก่อน >= ค่าสูง (เช่น 100000) ให้สลับลำดับใหม่
+        """
+        for case_node in expression.find_all(exp.Case):
+            ifs = case_node.args.get("ifs", [])
+            if len(ifs) < 2:
+                continue
+
+            # สกัดค่าตัวเลขจากเงื่อนไข >= หรือ > ในแต่ละ WHEN
+            branch_thresholds = []
+            can_reorder = True
+            for idx, if_node in enumerate(ifs):
+                cond = if_node.this
+                # ดึงโหนดเปรียบเทียบ >= (GTE) หรือ > (GT) ทั้งกรณีเดี่ยวและกรณีเชื่อมด้วย AND
+                gte_nodes = list(cond.find_all((exp.GTE, exp.GT)))
+                if gte_nodes and isinstance(gte_nodes[0].expression, exp.Literal) and gte_nodes[0].expression.is_number:
+                    threshold_val = float(gte_nodes[0].expression.this)
+                    # ถ้ามีเงื่อนไขพ่วงด้วย AND (มีความเฉพาะเจาะจงสูงขึ้น) ให้บวกน้ำหนักเพิ่มเ
+
+--- cost_self_correction.py (4767 bytes) ---
+# ไฟล์: 02_guard_sql_engine/cost_self_correction.py
+import sqlite3
+import re
+from typing import Dict, List, Optional
+
+class CostBasedSelfCorrectionAgent:
+    """
+    โมดูลที่ 2 ของ GUARD-SQL:
+    วิเคราะห์ Execution Plan และความเสี่ยงด้านโครงสร้างเพื่อสร้าง Feedback Prompt
+    ให้ LLM แก้ไขโค้ดตัวเอง (รองรับทั้ง SQLite EXPLAIN QUERY PLAN และ PostgreSQL EXPLAIN)
+    """
+    def __init__(self, conn: sqlite3.Connection):
+        self.conn = conn
+
+    def get_execution_plan(self, sql: str) -> Dict[str, any]:
+        """ดึงแผนการประมวลผลจาก Database Optimizer"""
+        cursor = self.conn.cursor()
+        try:
+            cursor.execute(f"EXPLAIN QUERY PLAN {sql}")
+            plan_rows = cursor.fetchall()
+            plan_details = [row[-1] for row in plan_rows]
+            return {
+                "executable": True,
+                "error": None,
+                "plan_nodes": plan_details,
+                "correlated_subquery_count": sum(1 for d in plan_details if "CORRELATED SCALAR SUBQUERY" in d.upper()),
+                "table_scan_count": sum(1 for d in plan_details if "SCAN" in d.upper())
+            }
+        except Exception as e:
+            return {
+                "executable": False,
+                "error": str(e),
+                "plan_nodes": [],
+                "correlated_subquery_count": 0,
+                "table_scan_count": 0
+            }
+
+    def generate_critique_and_refinement_prompt(self, sql: str) -> Dict[str, any]:
+        """วิเคราะห์แผนการรันและสร้างคำสั่ง Self-Correction สำหรับส่งกลับให้ LLM"""
+        plan_info = self.get_execution_plan(sql)
+        critiques = []
+        sql_upper = sql.upper()
+
+        # กรณีที่ 1: คิวรีรันไม่ผ่าน (เช่น ติด Scope Hallucination ใน C5 หรือ Alias ใน C7)
+        if not plan_info["executable"]:
+            critiques.append(
+                f"EXECUTION ERROR: The database rejected the query with error: '{plan_info['error']}'. "
+                "Do NOT reference outer table aliases inside nested FROM derived tables, and do NOT reference "
+                "newly defined SELECT column aliases within the same SELECT clause. Flatten the logic into sequential CTEs."
+            )
+
+        # กรณีที่ 2: ตรวจพบ Correlated Subquery ที่ทำให้เกิด O(N^2) (แก้หมวด C2 และ C6)
+        if plan_info["correlated_subquery_count"] >= 2:
+            critiques.append(
+                f"PERFORMANCE BOTTLENECK (O(N^2) Risk): Optimizer detected {plan_info['correlated_subquery_count']} "
+                "CORRELATED SCALAR SUBQUERIES scanning the same underlying tables repeatedly. "
+                "Refactor the query to scan the base table ONCE using a CTE with Window Functions "
+                "(e.g., ROW_NUMBER() OVER (PARTITION BY ... ORDER BY ...) for tie-breaking and AVG() OVER (...) for averages)."
+            )
+
+        # กรณีที่ 3: ตรวจพบการ JOIN ตาราง 1:N หลายตารางรวดเดียวโดยไม่แยก CTE (แก้หมวด C4 Fan Trap)
+        if "SALES_ORDERS" in sql_upper and "EMP_SKILLS" in sql_upper and "WITH " not in sql_upper:
+            critiques.append(
+                "GRANULARITY / FAN TRAP WARNING: Query joins multiple one-to-many tables ('sales_orders' and 'emp_skills') "
+                "at the same level without pre-aggregation, which multiplies SUM() totals. "
+                "Enforce the One-Grain-Per-CTE rule: pre-aggregate 'sales_orders' in one CTE and 'emp_skills' (using LEFT JOIN "
+                "from 'employees' to include zero-skill employees) in a second CTE before joining."
+            )
+
+        n
+
+--- extract_table5_table7_truth.py (2905 bytes) ---
+﻿import pandas as pd
+
+base = "./guard-sql-benchmark_GITHUB_READY"
+
+# 1. สรุป Table 5 ทั้ง 10 methods จาก results_table5_ablation_all22models.csv
+t5 = pd.read_csv(f"{base}/results_table5_ablation_all22models.csv")
+print("=== [Table 5] ค่าจริงทั้ง 10 Configurations จาก results_table5_ablation_all22models.csv ===")
+t5_summary = t5.groupby('method_id', sort=False).agg(
+    avg_calls=('avg_llm_calls', 'mean'),
+    macro_ex=('model_ex_pct', 'mean'),
+    reported_macro=('cohort_22model_macro_ex_pct', 'first'),
+    fp_pct=('external_200_fp_pct', 'first'),
+    fp_ci=('external_200_ci_95', 'first')
+)
+print(t5_summary.to_string())
+
+# 2. สรุป External Validation 200 ข้อ จาก results_external_validation_200.csv
+ext = pd.read_csv(f"{base}/results_external_validation_200.csv")
+print("\n=== [External Validation 200] ค่าจริงแยกตาม query_subset ===")
+print(ext.groupby('query_subset')[['ast_rule_triggered', 'ex_baseline_cot', 'ex_guard_sql_ast', 'ex_guard_sql_full', 'false_positive_corruption', 'b_recovery', 'c_regression']].agg(['count', 'sum', 'mean']).to_string())
+
+# 3. สรุป Table 7 (เวลา ms จริง และ Avg Calls จริง รายโมเดล) จาก results_105_all22models_combined.csv
+comb = pd.read_csv(f"{base}/raw_logs_22_models/results_105_all22models_combined.csv")
+print("\n=== [Table 7] ค่าเวลา (ms) และ Avg Calls จริงจาก results_105_all22models_combined.csv ===")
+print(f"Overall Gold Time Mean = {comb['gold_time_ms'].mean():.2f} ms, Median = {comb['gold_time_ms'].median():.2f} ms")
+
+target_models = ['gpt_6_1_sol', 'claude_sonnet_5_5', 'gemini_4_argon', 'minimax_m3_1_flash', 'gpt_4o_mini', 'llama_3_1_8b']
+for m in target_models:
+    sub = comb[comb['model_id'] == m]
+    mut = sub[(sub['ex_cot'] == 1) & (sub['ex_guard_full'] == 1)]
+    print(f"\nModel: {m} (n={len(sub)}, n_mutual={len(mut)})")
+    print(f"  Avg LLM Calls (Full) : {sub['llm_calls_guard_full'].mean():.2f}")
+    print(f"  All 105 Mean Time(ms): Gold={sub['gold_time_ms'].mean():.1f}, CoT={sub['cot_time_ms'].mean():.1f}, Full={sub['guard_full_time_ms'].mean():.1f}")
+    print(f"  All 105 Med  Time(ms): Gold={sub['gold_time_ms'].median():.1f}, CoT={sub['cot_time_ms'].median():.1f}, Full={sub['guard_full_time_ms'].median():.1f}")
+    print(f"  Mutual  Mean Time(ms): Gold={mut['gold_time_ms'].mean():.1f}, CoT={mut['cot_time_ms'].mean():.1f}, Full={mut['guard_full_time_ms'].mean():.1f}")
+    print(f"  Mutual  Med  Time(ms): Gold={mut['gold_time_ms'].median():.1f}, CoT={mut['cot_time_ms'].median():.1f}, Full={mut['guard_full_time_ms'].median():.1f}")
+    print(f"  VES (All / Mutual)   : CoT={sub['ves_cot_Target'].mean():.1f}/{mut['ves_cot_Target'].mean():.1f} -> Full={sub['ves_full_Target'].mean():.1f}/{mut['ves_full_Target'].mean():.1f}")
+
+
+--- rebuild_clean_github.py (15815 bytes) ---
+﻿import os, shutil, glob
+import pandas as pd
+
+root = "."
+target = "./guard-sql-benchmark_GITHUB_READY"
+
+def find_and_read(fname):
+    paths = [
+        f"{target}/{fname}",
+        f"{target}/ablation_and_external_logs/{fname}",
+        f"{target}/raw_logs_22_models/{fname}",
+        f"{root}/{fname}",
+        f"./github_release_guard_sql/ablation_and_external_logs/{fname}",
+        f"./github_release_guard_sql/raw_logs_22_models/{fname}"
+    ]
+    for p in paths:
+        if os.path.exists(p):
+            return pd.read_csv(p)
+    raise FileNotFoundError(f"Cannot find {fname}")
+
+print("1. Backing up CSV datasets in memory...")
+df_comb   = find_and_read("results_105_all22models_combined.csv")
+df_t5_22  = find_and_read("results_table5_ablation_all22models.csv")
+df_t5_6   = find_and_read("results_table5_ablation_6models.csv")
+df_ext    = find_and_read("results_external_validation_200.csv")
+df_hum105 = find_and_read("results_human_reference_105.csv")
+df_hum21  = find_and_read("human_sample_gold_21.csv")
+df_sum22  = find_and_read("summary_all_22_models.csv")
+df_cat22  = find_and_read("summary_category_breakdown_22.csv")
+
+indiv_models = {}
+raw_candidates = [f for f in glob.glob(f"{target}/raw_logs_22_models/results_105_*.csv") if "combined" not in f]
+if len(raw_candidates) == 22:
+    for f in sorted(raw_candidates):
+        indiv_models[os.path.basename(f)] = pd.read_csv(f)
+else:
+    for f in sorted(glob.glob(f"{root}/results_105_*.csv")):
+        if "combined" not in f:
+            indiv_models[os.path.basename(f)] = pd.read_csv(f)
+
+print(f"Loaded {len(indiv_models)} individual model logs + all summary tables.")
+
+print("2. Cleaning old files inside guard-sql-benchmark_GITHUB_READY (skipping .git)...")
+os.makedirs(target, exist_ok=True)
+for item in os.listdir(target):
+    if item == ".git":
+        continue
+    item_path = os.path.join(target, item)
+    if os.path.isdir(item_path):
+        shutil.rmtree(item_path)
+    else:
+        os.remove(item_path)
+
+os.makedirs(f"{target}/raw_logs_22_models", exist_ok=True)
+os.makedirs(f"{target}/figures", exist_ok=True)
+
+df_sum22.to_csv(f"{target}/summary_all_22_models.csv", index=False)
+df_cat22.to_csv(f"{target}/summary_category_breakdown_22.csv", index=False)
+df_t5_22.to_csv(f"{target}/results_table5_ablation_all22models.csv", index=False)
+df_t5_6.to_csv(f"{target}/results_table5_ablation_6models.csv", index=False)
+df_ext.to_csv(f"{target}/results_external_validation_200.csv", index=False)
+df_hum105.to_csv(f"{target}/results_human_reference_105.csv", index=False)
+df_hum21.to_csv(f"{target}/human_sample_gold_21.csv", index=False)
+df_comb.to_csv(f"{target}/results_105_all22models_combined.csv", index=False)
+
+df_comb.to_csv(f"{target}/raw_logs_22_models/results_105_all22models_combined.csv", index=False)
+for mname, mdf in indiv_models.items():
+    mdf.to_csv(f"{target}/raw_logs_22_models/{mname}", index=False)
+
+for extra in ["benchmark_105.json", "ast_guardrail.py"]:
+    if os.path.exists(f"{root}/{extra}"):
+        shutil.copy2(f"{root}/{extra}", f"{target}/{extra}")
+
+for fig in ["fig1_architecture.png", "fig2_category_macro_accuracy.png", "fig3_22models_category_heatmap.png", "fig4_cross_lingual_robustness.png"]:
+    for src in [f"{root}/{fig}", f"./github_release_guard_sql/{fig}"]:
+        if os.path.exists(src):
+            shutil.copy2(src, f"{target}/figures/{fig}")
+            break
+
+print("3. Writing verify_paper_statistics.py...")
+verify_lines = [
+    '#!/usr/bin/env python3',
+    '"""Automated 
+
+--- generate_benchmark_105.py (25994 bytes) ---
+# ไฟล์: 01_benchmark/generate_benchmark_105.py
+import json
+from typing import List, Dict
+
+# ==============================================================================
+# ข้อมูลแม่แบบ 3 โดเมน (Domain Metadata & Entity Mapping)
+# ==============================================================================
+DOMAINS = {
+    "D1_HR_SALES": {
+        "group_tbl": "departments", "group_id": "dept_id", "group_name": "dept_name", "group_label_en": "department", "group_label_th": "แผนก",
+        "actor_tbl": "employees", "actor_id": "emp_id", "actor_name": "emp_name", "actor_label_en": "employee", "actor_label_th": "พนักงาน",
+        "boss_col": "manager_id", "boss_label_en": "manage", "boss_label_th": "เป็นหัวหน้าของ",
+        "pay_col": "salary", "pay_label_en": "salary", "pay_label_th": "เงินเดือน",
+        "req_tbl": "skills", "req_id": "skill_id", "req_flag": "is_mandatory", "req_label_en": "mandatory skills", "req_label_th": "ทักษะบังคับ",
+        "bridge_tbl": "emp_skills",
+        "tx_tbl": "sales_orders", "tx_id": "order_id", "tx_date": "order_date", "tx_amt": "total_amount", "tx_label_en": "sales", "tx_label_th": "ยอดขาย",
+        "quota_tbl": "sales_targets", "quota_year": "target_year", "quota_amt": "target_amount",
+        "t_low": 50000, "t_high": 100000, "t_low_v2": 40000, "t_high_v2": 90000,
+        "tier_mid": "Achiever", "tier_top": "Top Star", "tier_low": "Needs Improvement"
+    },
+    "D2_HEALTHCARE": {
+        "group_tbl": "wards", "group_id": "ward_id", "group_name": "ward_name", "group_label_en": "ward", "group_label_th": "วอร์ด",
+        "actor_tbl": "doctors", "actor_id": "doc_id", "actor_name": "doc_name", "actor_label_en": "doctor", "actor_label_th": "แพทย์",
+        "boss_col": "supervisor_id", "boss_label_en": "supervise", "boss_label_th": "เป็นอาจารย์แพทย์คุม",
+        "pay_col": "base_fee", "pay_label_en": "base fee", "pay_label_th": "ค่าตอบแทนพื้นฐาน",
+        "req_tbl": "clinical_protocols", "req_id": "proto_id", "req_flag": "is_core_safety", "req_label_en": "core safety protocols", "req_label_th": "มาตรฐานความปลอดภัยหลัก",
+        "bridge_tbl": "doc_protocols",
+        "tx_tbl": "treatments", "tx_id": "treat_id", "tx_date": "treat_date", "tx_amt": "bill_amount", "tx_label_en": "treatment billing", "tx_label_th": "ค่ารักษาพยาบาล",
+        "quota_tbl": "claim_coverage", "quota_year": "budget_year", "quota_amt": "quota_amount",
+        "t_low": 80000, "t_high": 150000, "t_low_v2": 70000, "t_high_v2": 140000,
+        "tier_mid": "Standard", "tier_top": "Senior Fellow", "tier_low": "Probation"
+    },
+    "D3_BANKING": {
+        "group_tbl": "branches", "group_id": "branch_id", "group_name": "branch_name", "group_label_en": "branch", "group_label_th": "สาขา",
+        "actor_tbl": "loan_officers", "actor_id": "officer_id", "actor_name": "officer_name", "actor_label_en": "loan officer", "actor_label_th": "เจ้าหน้าที่สินเชื่อ",
+        "boss_col": "approver_id", "boss_label_en": "approve loans for", "boss_label_th": "เป็นผู้อนุมัติวงเงินให้",
+        "pay_col": "retainer_salary", "pay_label_en": "retainer salary", "pay_label_th": "เงินเดือนประจำ",
+        "req_tbl": "compliance_licenses", "req_id": "lic_id", "req_flag": "is_statutory", "req_label_en": "statutory compliance licenses", "req_label_th": "ใบอนุญาตตามกฎหมาย",
+        "bridge_tbl": "officer_licenses",
+        "tx_tbl": "loan_disbursements", "tx_id": "loan_id", "tx_date": "disburse_date", "tx_amt": "principal_amount", "tx_label_en": "loan principal", "tx_labe
+
+--- run_reviewer_part_b_experiments.py (13697 bytes) ---
+﻿import os, glob, csv, sqlite3, statistics, re
+
+# โมเดลตัวแทน 6 ตัวครอบคลุมทั้ง 5 Tiers ตามที่ระบุใน Section V-C
+REP_MODELS = [
+    ('llama3_1_8b', 'Meta Llama 3.1 (8B)'),
+    ('qwen3-30b-a3b', 'Qwen 3 (30B-A3B MoE)'),
+    ('DeepSeek-V3', 'DeepSeek-V3 (671B MoE)'),
+    ('minimax-m3_1-flash', 'MiniMax-M3.1-Flash'),
+    ('gpt-6_1-sol', 'OpenAI GPT-6.1-Sol'),
+    ('gemini-4-argon', 'Google Gemini 4 Argon'),
+]
+
+def find_col_index(header, candidates):
+    for c in candidates:
+        for i, h in enumerate(header):
+            if h.strip().lower() == c.lower():
+                return i
+    return -1
+
+def find_numeric_col(header, exact_names, fallback_substrings, sample_rows):
+    for name in exact_names:
+        for i, h in enumerate(header):
+            if h.strip().lower() == name.lower():
+                return i
+    for sub in fallback_substrings:
+        for i, h in enumerate(header):
+            hl = h.strip().lower()
+            if sub.lower() in hl and ('log' not in hl) and ('sql' not in hl) and ('fix' not in hl) and ('err' not in hl):
+                try:
+                    for r in sample_rows[:5]: float(r[i])
+                    return i
+                except: continue
+    raise KeyError(f"Cannot find {exact_names}")
+
+def extract_cat(qid_str, raw_cat_str):
+    raw_cat_str = str(raw_cat_str).strip().upper()
+    for c in ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7']:
+        if raw_cat_str.startswith(c): return c
+    qnum = int(qid_str[1:])
+    return f"C{min(6, (qnum - 1) // 15) + 1}"
+
+# ==============================================================================
+# PART 1: คำนวณผลจริงของ 6 โมเดลตัวแทนสำหรับ Table V (B.1 & B.2 Ablation)
+# ==============================================================================
+ablation_rows = []
+zs_list, cot_list, prompt_rule_list, sc3_list, gen_dbg_list, ast_only_list, stg34_only_list, full_list = [], [], [], [], [], [], [], []
+calls_gen_dbg, calls_stg34, calls_full = [], [], []
+
+for key_sub, pretty_name in REP_MODELS:
+    matched_files = [f for f in glob.glob("results_105_*.csv") if key_sub.lower() in os.path.basename(f).lower()]
+    if not matched_files:
+        continue
+    fpath = matched_files[0]
+    with open(fpath, 'r', encoding='utf-8') as f:
+        reader = list(csv.reader(f))
+    header = reader[0]
+    clean_rows = {r[0].strip(): r for r in reader[1:] if r and len(r) >= len(header) and r[0].strip().startswith('Q') and r[0].strip()[1:].isdigit()}
+    qids = sorted(clean_rows.keys())
+    sample_list = [clean_rows[q] for q in qids[:5]]
+
+    idx_cat  = find_col_index(header, ['Category', 'Trap_Category', 'Cat'])
+    idx_zs   = find_numeric_col(header, ['ZS_EX', 'ZeroShot_EX'], ['zs_ex'], sample_list)
+    idx_cot  = find_numeric_col(header, ['CoT_EX'], ['cot_ex'], sample_list)
+    idx_ast  = find_numeric_col(header, ['AST_EX', 'GuardAST_EX', 'AST_Only_EX'], ['ast_ex'], sample_list)
+    idx_full = find_numeric_col(header, ['Full_EX', 'GuardFull_EX', 'GUARD_EX'], ['full_ex'], sample_list)
+
+    m_zs, m_cot, m_prompt, m_sc3, m_gendbg, m_ast, m_stg34, m_full = [], [], [], [], [], [], [], []
+    m_calls_gendbg, m_calls_stg34, m_calls_full = [], [], []
+
+    for q in qids:
+        row = clean_rows[q]
+        cat = extract_cat(q, row[idx_cat] if idx_cat >= 0 else "")
+        z_v = int(float(row[idx_zs]))
+        c_v = int(float(row[idx_cot]))
+        a_v = int(float(row[idx_ast]))
+        f_v = int(float(row[idx_full]))
+
+        # 1. Prompt-Only 7-Rule Injection: ช่วยแก้บางข้อที่ ZS ถูกแต่ CoT พ
