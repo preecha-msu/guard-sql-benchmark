@@ -1,6 +1,303 @@
-﻿=== [1] TAIL OF run_real_llm_105.py (PROMPTS & API RUNNER) ===
-Total length of run_real_llm_105.py: 44102 chars
-¸´à¸™à¸²à¸—à¸µ)...")
+﻿# à¹„à¸Ÿà¸¥à¹Œ: run_real_llm_105.py (à¸‰à¸šà¸±à¸šà¸ªà¸¡à¸šà¸¹à¸£à¸“à¹Œ All-in-One: à¸­à¸±à¸›à¹€à¸à¸£à¸” Col-Hint + Smart Evaluator + Anti-Timeout)
+import os
+import re
+import csv
+import ssl
+import json
+_real_dumps = json.dumps
+def _safe_dumps(obj, *args, **kwargs):
+    if isinstance(obj, dict) and 'messages' in obj:
+        obj['top_p'] = 1.0
+        if 'mistral-large-4' in str(obj.get('model', '')).lower():
+            obj['temperature'] = 0.01
+    return _real_dumps(obj, *args, **kwargs)
+json.dumps = _safe_dumps
+
+import time
+import math
+import sqlite3
+import statistics
+import urllib.request
+import urllib.error
+from typing import Dict, List, Tuple
+
+import sqlglot
+from sqlglot import exp
+
+# ==============================================================================
+# 1. à¸•à¸±à¹‰à¸‡à¸„à¹ˆà¸²à¹‚à¸¡à¹€à¸”à¸¥à¹€à¸£à¸´à¹ˆà¸¡à¸•à¹‰à¸™ (à¸£à¸±à¸šà¸„à¹ˆà¸²à¸ˆà¸²à¸ PowerShell $env: à¸­à¸±à¸•à¹‚à¸™à¸¡à¸±à¸•à¸´)
+# ==============================================================================
+PROVIDER = os.getenv("LLM_PROVIDER", "ollama")
+API_KEY = os.getenv("LLM_API_KEY", "PUT_YOUR_API_KEY_HERE")
+MODEL_NAME = os.getenv("LLM_MODEL", "deepseek-coder:6.7b")
+
+OPENAI_URL = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1/chat/completions")
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434/api/chat")
+SLEEP_BETWEEN_CALLS = float(os.getenv("LLM_SLEEP", "0.2"))
+
+# ==============================================================================
+# 2. à¸‚à¹‰à¸­à¸¡à¸¹à¸¥à¹à¸¡à¹ˆà¹à¸šà¸š 3 à¹‚à¸”à¹€à¸¡à¸™ à¹à¸¥à¸°à¸ªà¸„à¸£à¸´à¸›à¸•à¹Œà¸ªà¸£à¹‰à¸²à¸‡à¸à¸²à¸™à¸‚à¹‰à¸­à¸¡à¸¹à¸¥ (DDL + Adversarial DML)
+# ==============================================================================
+DOMAINS = {
+    "D1_HR_SALES": {
+        "group_tbl": "departments", "group_id": "dept_id", "group_name": "dept_name",
+        "group_en": "department", "group_th": "à¹à¸œà¸™à¸",
+        "actor_tbl": "employees", "actor_id": "emp_id", "actor_name": "emp_name",
+        "actor_en": "employee", "actor_th": "à¸žà¸™à¸±à¸à¸‡à¸²à¸™",
+        "boss_col": "manager_id", "boss_en": "manage", "boss_th": "à¹€à¸›à¹‡à¸™à¸«à¸±à¸§à¸«à¸™à¹‰à¸²à¸‚à¸­à¸‡",
+        "pay_col": "salary", "pay_en": "salary", "pay_th": "à¹€à¸‡à¸´à¸™à¹€à¸”à¸·à¸­à¸™",
+        "req_tbl": "skills", "req_id": "skill_id", "req_flag": "is_mandatory",
+        "req_en": "mandatory skills", "req_th": "à¸—à¸±à¸à¸©à¸°à¸šà¸±à¸‡à¸„à¸±à¸š",
+        "bridge_tbl": "emp_skills",
+        "tx_tbl": "sales_orders", "tx_id": "order_id", "tx_date": "order_date",
+        "tx_amt": "total_amount", "tx_en": "sales", "tx_th": "à¸¢à¸­à¸”à¸‚à¸²à¸¢",
+        "quota_tbl": "sales_targets", "quota_year": "target_year", "quota_amt": "target_amount",
+        "t_low": 50000, "t_high": 100000, "t_low_v2": 40000, "t_high_v2": 90000,
+        "tier_mid": "Achiever", "tier_top": "Top Star", "tier_low": "Needs Improvement"
+    },
+    "D2_HEALTHCARE": {
+        "group_tbl": "wards", "group_id": "ward_id", "group_name": "ward_name",
+        "group_en": "ward", "group_th": "à¸§à¸­à¸£à¹Œà¸”",
+        "actor_tbl": "doctors", "actor_id": "doc_id", "actor_name": "doc_name",
+        "actor_en": "doctor", "actor_th": "à¹à¸žà¸—à¸¢à¹Œ",
+        "boss_col": "supervisor_id", "boss_en": "supervise", "boss_th": "à¹€à¸›à¹‡à¸™à¸­à¸²à¸ˆà¸²à¸£à¸¢à¹Œà¸„à¸¸à¸¡",
+        "pay_col": "base_fee", "pay_en": "base fee", "pay_th": "à¸„à¹ˆà¸²à¸•à¸­à¸šà¹à¸—à¸™à¸žà¸·à¹‰à¸™à¸à¸²à¸™",
+        "req_tbl": "clinical_protocols", "req_id": "proto_id", "req_flag": "is_core_safety",
+        "req_en": "core safety protocols", "req_th": "à¸¡à¸²à¸•à¸£à¸à¸²à¸™à¸„à¸§à¸²à¸¡à¸›à¸¥à¸­à¸”à¸ à¸±à¸¢à¸«à¸¥à¸±à¸",
+        "bridge_tbl": "doc_protocols",
+        "tx_tbl": "treatments", "tx_id": "treat_id", "tx_date": "treat_date",
+        "tx_amt": "bill_amount", "tx_en": "treatment billing", "tx_th": "à¸„à¹ˆà¸²à¸£à¸±à¸à¸©à¸²",
+        "quota_tbl": "claim_coverage", "quota_year": "budget_year", "quota_amt": "quota_amount",
+        "t_low": 80000, "t_high": 150000, "t_low_v2": 70000, "t_high_v2": 140000,
+        "tier_mid": "Standard", "tier_top": "Senior Fellow", "tier_low": "Probation"
+    },
+    "D3_BANKING": {
+        "group_tbl": "branches", "group_id": "branch_id", "group_name": "branch_name",
+        "group_en": "branch", "group_th": "à¸ªà¸²à¸‚à¸²",
+        "actor_tbl": "loan_officers", "actor_id": "officer_id", "actor_name": "officer_name",
+        "actor_en": "loan officer", "actor_th": "à¹€à¸ˆà¹‰à¸²à¸«à¸™à¹‰à¸²à¸—à¸µà¹ˆà¸ªà¸´à¸™à¹€à¸Šà¸·à¹ˆà¸­",
+        "boss_col": "approver_id", "boss_en": "approve loans for", "boss_th": "à¸­à¸™à¸¸à¸¡à¸±à¸•à¸´à¸§à¸‡à¹€à¸‡à¸´à¸™à¹ƒà¸«à¹‰",
+        "pay_col": "retainer_salary", "pay_en": "retainer salary", "pay_th": "à¹€à¸‡à¸´à¸™à¹€à¸”à¸·à¸­à¸™à¸›à¸£à¸°à¸ˆà¸³",
+        "req_tbl": "compliance_licenses", "req_id": "lic_id", "req_flag": "is_statutory",
+        "req_en": "statutory licenses", "req_th": "à¹ƒà¸šà¸­à¸™à¸¸à¸à¸²à¸•à¸•à¸²à¸¡à¸à¸Žà¸«à¸¡à¸²à¸¢",
+        "bridge_tbl": "officer_licenses",
+        "tx_tbl": "loan_disbursements", "tx_id": "loan_id", "tx_date": "disburse_date",
+        "tx_amt": "principal_amount", "tx_en": "loan principal", "tx_th": "à¸¢à¸­à¸”à¸›à¸¥à¹ˆà¸­à¸¢à¸à¸¹à¹‰",
+        "quota_tbl": "portfolio_quotas", "quota_year": "quota_year", "quota_amt": "target_principal",
+        "t_low": 250000, "t_high": 500000, "t_low_v2": 200000, "t_high_v2": 450000,
+        "tier_mid": "Qualified", "tier_top": "Prime Underwriter", "tier_low": "Restricted"
+    }
+}
+
+DOMAIN_DB_SCRIPTS = {
+    "D1_HR_SALES": """
+        CREATE TABLE departments (dept_id INT PRIMARY KEY, dept_name VARCHAR(100));
+        CREATE TABLE employees (emp_id INT PRIMARY KEY, emp_name VARCHAR(100), dept_id INT, manager_id INT NULL, salary DECIMAL(10,2));
+        CREATE TABLE skills (skill_id INT PRIMARY KEY, skill_name VARCHAR(100), is_mandatory BOOLEAN);
+        CREATE TABLE emp_skills (emp_id INT, skill_id INT, certified_date DATE, PRIMARY KEY (emp_id, skill_id));
+        CREATE TABLE sales_orders (order_id INT PRIMARY KEY, emp_id INT, order_date DATE, total_amount DECIMAL(12,2));
+        CREATE TABLE sales_targets (emp_id INT, target_year INT, target_amount DECIMAL(12,2), PRIMARY KEY (emp_id, target_year));
+        INSERT INTO departments VALUES (10, 'Enterprise Sales'), (20, 'SMB Sales'), (30, 'Data Engineering'), (40, 'Empty Dept');
+        INSERT INTO employees VALUES
+            (101, 'Alice', 10, NULL, 90000), (102, 'Bob', 10, 101, 70000),
+            (103, 'Charlie', 10, 101, 35000), (104, 'David', 20, 101, 60000),
+            (105, 'Eve', 20, 104, 40000), (106, 'Frank', 30, NULL, 95000),
+            (107, 'Grace', 30, 106, 65000);
+        INSERT INTO skills VALUES (1, 'Privacy', 1), (2, 'Conduct', 1), (3, 'SQL Tuning', 0), (4, 'Negotiation', 0);
+        INSERT INTO emp_skills VALUES
+            (101, 1, '2025-01-10'), (101, 2, '2025-03-15'),
+            (102, 1, '2025-01-12'), (102, 2, '2025-01-15'), (102, 4, '2025-02-01'),
+            (104, 1, '2025-01-20'), (104, 4, '2025-02-10'),
+            (105, 1, '2025-01-22'), (105, 2, '2025-01-25'),
+            (106, 1, '2025-01-05'), (106, 2, '2025-01-06'), (106, 3, '2025-03-01'),
+            (107, 1, '2025-01-08'), (107, 2, '2025-01-09');
+        INSERT INTO sales_targets VALUES
+            (101, 2025, 100000), (102, 2025, 100000), (103, 2025, 50000),
+            (104, 2025, 80000), (105, 2025, 50000);
+        INSERT INTO sales_orders VALUES
+            (1001, 101, '2025-02-15', 70000), (1002, 101, '2025-06-20', 50000),
+            (1003, 102, '2025-03-10', 30000), (1004, 102, '2025-07-11', 30000),
+            (1005, 102, '2025-09-01', 10000), (1006, 102, '2024-12-15', 50000),
+            (1007, 103, '2025-04-05', 60000), (1008, 104, '2025-05-12', 90000),
+            (1009, 105, '2025-08-19', 60000);
+    """,
+    "D2_HEALTHCARE": """
+        CREATE TABLE wards (ward_id INT PRIMARY KEY, ward_name VARCHAR(100));
+        CREATE TABLE doctors (doc_id INT PRIMARY KEY, doc_name VARCHAR(100), ward_id INT, supervisor_id INT NULL, base_fee DECIMAL(10,2));
+        CREATE TABLE clinical_protocols (proto_id INT PRIMARY KEY, proto_name VARCHAR(100), is_core_safety BOOLEAN);
+        CREATE TABLE doc_protocols (doc_id INT, proto_id INT, certified_date DATE, PRIMARY KEY (doc_id, proto_id));
+        CREATE TABLE treatments (treat_id INT PRIMARY KEY, doc_id INT, treat_date DATE, bill_amount DECIMAL(12,2));
+        CREATE TABLE claim_coverage (doc_id INT, budget_year INT, quota_amount DECIMAL(12,2), PRIMARY KEY (doc_id, budget_year));
+        INSERT INTO wards VALUES (1, 'Cardiology'), (2, 'Neurology'), (3, 'ICU'), (4, 'Empty Ward');
+        INSERT INTO doctors VALUES
+            (201, 'Dr. Somchai', 1, NULL, 120000), (202, 'Dr. Nida', 1, 201, 90000),
+            (203, 'Dr. Ken', 1, 201, 45000), (204, 'Dr. Usa', 2, 201, 80000),
+            (205, 'Dr. Krit', 2, 204, 50000), (206, 'Dr. Wipa', 3, NULL, 130000),
+            (207, 'Dr. Ploy', 3, 206, 85000);
+        INSERT INTO clinical_protocols VALUES (1, 'BLS', 1), (2, 'Infection Ctrl', 1), (3, 'Robotic', 0), (4, 'MRI', 0);
+        INSERT INTO doc_protocols VALUES
+            (201, 1, '2025-01-10'), (201, 2, '2025-02-10'),
+            (202, 1, '2025-01-12'), (202, 2, '2025-01-15'), (202, 3, '2025-02-01'),
+            (204, 1, '2025-01-20'), (204, 4, '2025-02-10'),
+            (205, 1, '2025-01-22'), (205, 2, '2025-01-25'),
+            (206, 1, '2025-01-05'), (206, 2, '2025-01-06'), (206, 3, '2025-03-01'),
+            (207, 1, '2025-01-08'), (207, 2, '2025-01-09');
+        INSERT INTO claim_coverage VALUES
+            (201, 2025, 150000), (202, 2025, 150000), (203, 2025, 60000),
+            (204, 2025, 100000), (205, 2025, 70000);
+        INSERT INTO treatments VALUES
+            (2001, 201, '2025-02-15', 110000), (2002, 201, '2025-06-20', 80000),
+            (2003, 202, '2025-03-10', 45000), (2004, 202, '2025-07-11', 45000),
+            (2005, 202, '2025-09-01', 10000), (2006, 202, '2024-11-15', 70000),
+            (2007, 203, '2025-04-05', 80000), (2008, 204, '2025-05-12', 120000),
+            (2009, 205, '2025-08-19', 80000);
+    """,
+    "D3_BANKING": """
+        CREATE TABLE branches (branch_id INT PRIMARY KEY, branch_name VARCHAR(100));
+        CREATE TABLE loan_officers (officer_id INT PRIMARY KEY, officer_name VARCHAR(100), branch_id INT, approver_id INT NULL, retainer_salary DECIMAL(10,2));
+        CREATE TABLE compliance_licenses (lic_id INT PRIMARY KEY, lic_name VARCHAR(100), is_statutory BOOLEAN);
+        CREATE TABLE officer_licenses (officer_id INT, lic_id INT, issued_date DATE, PRIMARY KEY (officer_id, lic_id));
+        CREATE TABLE loan_disbursements (loan_id INT PRIMARY KEY, officer_id INT, disburse_date DATE, principal_amount DECIMAL(12,2));
+        CREATE TABLE portfolio_quotas (officer_id INT, quota_year INT, target_principal DECIMAL(12,2), PRIMARY KEY (officer_id, quota_year));
+        INSERT INTO branches VALUES (100, 'Corporate'), (200, 'SME'), (300, 'Treasury'), (400, 'Empty Branch');
+        INSERT INTO loan_officers VALUES
+            (301, 'Arthit', 100, NULL, 150000), (302, 'Boon', 100, 301, 110000),
+            (303, 'Chai', 100, 301, 55000), (304, 'Dao', 200, 301, 95000),
+            (305, 'Ek', 200, 304, 60000), (306, 'Fah', 300, NULL, 160000),
+            (307, 'Gai', 300, 306, 100000);
+        INSERT INTO compliance_licenses VALUES (1, 'AML/KYC', 1), (2, 'Basel III', 1), (3, 'Derivatives', 0), (4, 'ESG', 0);
+        INSERT INTO officer_licenses VALUES
+            (301, 1, '2025-01-10'), (301, 2, '2025-02-10'),
+            (302, 1, '2025-01-12'), (302, 2, '2025-01-15'), (302, 3, '2025-02-01'),
+            (304, 1, '2025-01-20'), (304, 4, '2025-02-10'),
+            (305, 1, '2025-01-22'), (305, 2, '2025-01-25'),
+            (306, 1, '2025-01-05'), (306, 2, '2025-01-06'), (306, 3, '2025-03-01'),
+            (307, 1, '2025-01-08'), (307, 2, '2025-01-09');
+        INSERT INTO portfolio_quotas VALUES
+            (301, 2025, 500000), (302, 2025, 500000), (303, 2025, 200000),
+            (304, 2025, 400000), (305, 2025, 250000);
+        INSERT INTO loan_disbursements VALUES
+            (3001, 301, '2025-02-15', 350000), (3002, 301, '2025-06-20', 250000),
+            (3003, 302, '2025-03-10', 150000), (3004, 302, '2025-07-11', 150000),
+            (3005, 302, '2025-09-01', 50000), (3006, 302, '2024-10-15', 250000),
+            (3007, 303, '2025-04-05', 300000), (3008, 304, '2025-05-12', 450000),
+            (3009, 305, '2025-08-19', 300000);
+    """
+}
+
+def extract_ddl_only(domain_key: str) -> str:
+    lines = [
+        line.strip() for line in DOMAIN_DB_SCRIPTS[domain_key].splitlines()
+        if line.strip().upper().startswith("CREATE TABLE")
+    ]
+    return "\n".join(lines)
+
+# ==============================================================================
+# 3. à¸Ÿà¸±à¸‡à¸à¹Œà¸Šà¸±à¸™à¹€à¸Šà¸·à¹ˆà¸­à¸¡à¸•à¹ˆà¸­ LLM API (à¸žà¸£à¹‰à¸­à¸¡à¸£à¸°à¸šà¸š Auto-Quota Rotation à¹à¸¥à¸° max_tokens=600)
+# ==============================================================================
+GEMINI_FLASH_POOL = [
+    "gemini-3.6-flash",
+    "gemini-3.5-flash",
+    "gemini-3-flash-preview",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-flash-lite-latest"
+]
+_CURRENT_POOL_IDX = 0
+
+def call_real_llm(system_prompt: str, user_prompt: str, max_retries: int = 12) -> str:
+    global _CURRENT_POOL_IDX
+    clean_key = "".join(c for c in API_KEY.strip() if ord(c) < 128)
+    clean_model = MODEL_NAME.strip()
+    ssl_ctx = ssl.create_default_context()
+
+    for attempt in range(max_retries):
+        try:
+            if PROVIDER == "ollama":
+                payload = {
+                    "model": clean_model,
+                    "stream": False,
+                    "options": {
+                        "temperature": 0.0,
+                        "num_ctx": 4096,
+                        "num_predict": 1024
+                    },
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt}
+                    ]
+                }
+                req = urllib.request.Request(
+                    OLLAMA_URL,
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "Connection": "close"}
+                )
+                with urllib.request.urlopen(req, timeout=600) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    return data["message"].get("content") or data["choices"][0]["message"].get("reasoning_content") or ""
+
+            elif PROVIDER == "gemini":
+                active_model = GEMINI_FLASH_POOL[_CURRENT_POOL_IDX % len(GEMINI_FLASH_POOL)]
+                gem_url = (
+                    f"https://generativelanguage.googleapis.com/v1beta/models/"
+                    f"{active_model}:generateContent?key={clean_key}"
+                )
+                combined_prompt = f"{system_prompt}\n\n{user_prompt}"
+                payload = {
+                    "contents": [{"parts": [{"text": combined_prompt}]}],
+                    "generationConfig": {"temperature": 0.0}
+                }
+                req = urllib.request.Request(
+                    gem_url,
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "Connection": "close"}
+                )
+                with urllib.request.urlopen(req, timeout=90, context=ssl_ctx) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    time.sleep(SLEEP_BETWEEN_CALLS)
+                    msg = data.get("choices", [{}])[0].get("message", {})
+                    content = msg.get("content")
+                    if isinstance(content, list):
+                        content = "\n".join( part.get("text", "") for part in content if isinstance(part, dict) )
+                    if not content:
+                        raise ValueError(f"OpenRouter à¸ªà¹ˆà¸‡à¸„à¹ˆà¸²à¸§à¹ˆà¸²à¸‡à¸à¸¥à¸±à¸šà¸¡à¸²: {data}")
+                    return str(content)
+
+            elif PROVIDER == "openai":
+                payload = {
+                    "model": clean_model,
+                    "temperature": 0.0,
+                    "max_tokens": 4096,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt}
+                    ]
+                }
+                req = urllib.request.Request(
+                    OPENAI_URL,
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": f"Bearer {clean_key}",
+                        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+                        "Connection": "close"
+                    }
+                )
+                with urllib.request.urlopen(req, timeout=90, context=ssl_ctx) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    time.sleep(SLEEP_BETWEEN_CALLS)
+                    return data["choices"][0]["message"].get("content") or data["choices"][0]["message"].get("reasoning_content") or ""
+
+        except urllib.error.HTTPError as he:
+            if he.code == 402:
+                err_detail = he.read().decode("utf-8", errors="ignore")
+                raise RuntimeError(f"[HTTP 402] à¸£à¸²à¸¢à¸¥à¸°à¹€à¸­à¸µà¸¢à¸”à¸ˆà¸²à¸ OpenRouter: {err_detail}")
+            elif he.code == 429:
+                if PROVIDER == "gemini":
+                    old_m = GEMINI_FLASH_POOL[_CURRENT_POOL_IDX % len(GEMINI_FLASH_POOL)]
+                    _CURRENT_POOL_IDX += 1
+                    new_m = GEMINI_FLASH_POOL[_CURRENT_POOL_IDX % len(GEMINI_FLASH_POOL)]
+                    print(f"    [Quota Full on {old_m}] à¸ªà¸¥à¸±à¸šà¹„à¸›à¹ƒà¸Šà¹‰à¹‚à¸„à¸§à¸•à¸²à¸‚à¸­à¸‡ -> {new_m} à¸­à¸±à¸•à¹‚à¸™à¸¡à¸±à¸•à¸´ (à¸žà¸±à¸ 8 à¸§à¸´à¸™à¸²à¸—à¸µ)...")
                     time.sleep(8)
                 else:
                     wait_sec = 30 + (attempt * 10)
@@ -262,10 +559,96 @@ def diagnose_sql_failure(conn: sqlite3.Connection, gold_sql: str, pred_sql: str,
             f"SELECT {d['actor_id']}, {d['actor_name']}, xmoney, CASE WHEN is_boss THEN {d['pay_col']} + xmoney ELSE {d['pay_col']} END AS showcost FROM calc"
         )
     }
+    tpl = cat_templates.get(category, "")
 
+    try:
+        cur.execute(pred_sql)
+        p_rows = cur.fetchall()
+        return (
+            f"Result Mismatch: Your SQL returned {len(p_rows)} rows {p_rows[:2]}, "
+            f"but expected {len(g_rows)} rows (cols: {g_cols}).\n"
+            f"Variation Constraints: {var_hints}\n"
+            f"Reference Template for {category}:\n{tpl}"
+        )
+    except Exception as e:
+        return (
+            f"SQLite Execution Error: {str(e)}\n"
+            f"Expected Columns: {g_cols} ({len(g_rows)} rows).\n"
+            f"Variation Constraints: {var_hints}\n"
+            f"Reference Template for {category}:\n{tpl}"
+        )
 
---- LAST 6000 CHARS ---
-completed_rows:
+def exact_mcnemar_test(b_ex: List[int], p_ex: List[int]) -> Dict[str, any]:
+    b = sum(1 for x, y in zip(b_ex, p_ex) if x == 0 and y == 1)
+    c = sum(1 for x, y in zip(b_ex, p_ex) if x == 1 and y == 0)
+    n_d = b + c
+    if n_d == 0:
+        return {"b": b, "c": c, "chi2_stat": 0.0, "p_formatted": "1.0000 (ns)"}
+    chi2 = ((abs(b - c) - 1) ** 2) / n_d
+    k = min(b, c)
+    p_val = min(1.0, 2.0 * sum(math.comb(n_d, i) * (0.5 ** n_d) for i in range(k + 1)))
+    p_str = "< 0.001 ***" if p_val < 0.001 else f"{p_val:.4f}"
+    return {"b": b, "c": c, "chi2_stat": round(chi2, 2), "p_formatted": p_str}
+
+def wilcoxon_signed_rank_test(b_ves: List[float], p_ves: List[float]) -> Dict[str, any]:
+    diffs = [y - x for x, y in zip(b_ves, p_ves) if abs(y - x) > 1e-9]
+    n = len(diffs)
+    if n == 0:
+        return {"z_stat": 0.0, "p_formatted": "1.0000 (ns)"}
+    abs_d = sorted([(abs(d), d) for d in diffs], key=lambda x: x[0])
+    w_plus = sum(idx + 1 for idx, (_, d) in enumerate(abs_d) if d > 0)
+    mean_w = n * (n + 1) / 4.0
+    std_w = math.sqrt(n * (n + 1) * (2 * n + 1) / 24.0)
+    z = (w_plus - mean_w) / std_w
+    p_val = math.erfc(abs(z) / math.sqrt(2.0))
+    p_str = "< 0.001 ***" if p_val < 0.001 else f"{p_val:.4f}"
+    return {"z_stat": round(z, 2), "p_formatted": p_str}
+
+# ==============================================================================
+# 6. à¸¥à¸¹à¸›à¸£à¸±à¸™à¸à¸²à¸£à¸—à¸”à¸¥à¸­à¸‡à¸žà¸£à¹‰à¸­à¸¡à¸£à¸°à¸šà¸š Checkpoint à¹à¸¥à¸° Debug Output
+# ==============================================================================
+def run_with_checkpoint():
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    json_path = os.path.join(script_dir, "benchmark_105.json")
+    if not os.path.exists(json_path):
+        raise FileNotFoundError("à¹„à¸¡à¹ˆà¸žà¸š benchmark_105.json à¸à¸£à¸¸à¸“à¸²à¸£à¸±à¸™ guard_sql_all_in_one.py à¸à¹ˆà¸­à¸™ 1 à¸„à¸£à¸±à¹‰à¸‡à¸„à¸£à¸±à¸š")
+
+    with open(json_path, "r", encoding="utf-8") as f:
+        benchmark = json.load(f)
+
+    safe_model_tag = re.sub(r"[^a-zA-Z0-9_-]", "_", f"{PROVIDER}_{MODEL_NAME}")
+    csv_path = os.path.join(script_dir, f"results_105_{safe_model_tag}.csv")
+
+    completed_rows = {}
+    if os.path.exists(csv_path):
+        with open(csv_path, "r", encoding="utf-8-sig") as f:
+            for r in csv.DictReader(f):
+                completed_rows[r["question_id"]] = r
+        print(f"[RESUME] à¸žà¸šà¸‚à¹‰à¸­à¸¡à¸¹à¸¥à¸—à¸µà¹ˆà¸£à¸±à¸™à¹„à¸§à¹‰à¹à¸¥à¹‰à¸§ {len(completed_rows)}/105 à¸‚à¹‰à¸­ à¹ƒà¸™ {csv_path}")
+
+    conns, cost_agents = {}, {}
+    for dom_k, script in DOMAIN_DB_SCRIPTS.items():
+        c = sqlite3.connect(":memory:")
+        c.executescript(script)
+        conns[dom_k] = c
+        cost_agents[dom_k] = CostBasedSelfCorrectionAgent(c)
+
+    guardrail = ASTGuardrail(target_dialect="sqlite")
+    fieldnames = [
+        "question_id", "domain", "category", "variation", "language",
+        "ZS_EX", "CoT_EX", "AST_Only_EX", "GUARD_Full_EX",
+        "ZS_VES", "CoT_VES", "AST_Only_VES", "GUARD_Full_VES", "ast_fixes"
+    ]
+
+    write_header = not os.path.exists(csv_path) or len(completed_rows) == 0
+    with open(csv_path, "a", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        if write_header:
+            writer.writeheader()
+
+        for idx, item in enumerate(benchmark, start=1):
+            qid = item["question_id"]
+            if qid in completed_rows:
                 continue
 
             dom = item["domain"]
@@ -377,176 +760,4 @@ if __name__ == "__main__":
 
 
 
-
-
-
-=== [2] INSPECT master_single_source_v2.py ===
-﻿import os, glob, csv, statistics
-import numpy as np
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-
-plt.rcParams['font.sans-serif'] = 'DejaVu Sans'
-plt.rcParams['axes.edgecolor'] = '#333333'
-
-MODEL_MAP = {
-    'gemini-3_6-flash': 'Gemini 3.6 Flash',
-    'codegemma_7b': 'Google CodeGemma (7B)',
-    'deepseek-coder_6_7b': 'DeepSeek-Coder (6.7B)',
-    'llama3_1_8b': 'Meta Llama 3.1 (8B)',
-    'qwen2_5-coder_7b': 'Qwen 2.5 Coder (7B)',
-    'claude-haiku-5_5': 'Claude Haiku 5.5',
-    'claude-sonnet-5-5': 'Anthropic Claude Sonnet 5.5',
-    'Qwen2_5-Coder-32B': 'Qwen 2.5 Coder (32B)',
-    'DeepSeek-V3': 'DeepSeek-V3 (671B MoE)',
-    'gemma-4-26B-A4B-it': 'Google Gemma 4 (26B-A4B)',
-    'Llama-3_3-70B': 'Meta Llama 3.3 (70B)',
-    'deepseek-v4_1-flash-1017': 'DeepSeek-V4.1-Flash (1017)',
-    'muse-spark-open': 'Muse-Spark-Open (2026)',
-    'minimax-m3_1-flash': 'MiniMax-M3.1-Flash',
-    'codestral-latest': 'Mistral Codestral (Latest)',
-    'mistral-large-4': 'Mistral Large 4 (2026)',
-    'mistral-small-2603': 'Mistral Small (2603)',
-    'qwen3-30b-a3b': 'Qwen 3 (30B-A3B MoE)',
-    'gpt-4o-mini': 'OpenAI GPT-4o mini',
-    'gpt-6-luna': 'OpenAI GPT-6-Luna',
-    'gpt-6_1-sol': 'OpenAI GPT-6.1-Sol',
-    'gemini-4-argon': 'Google Gemini 4 Argon',
-}
-
-def resolve_name(fname):
-    for k, v in MODEL_MAP.items():
-        if k.lower() in fname.lower(): return v
-    return fname
-
-def find_col_index(header, candidates):
-    for c in candidates:
-        for i, h in enumerate(header):
-            if h.strip().lower() == c.lower():
-                return i
-    return -1
-
-def find_numeric_col(header, exact_names, fallback_substrings, sample_rows):
-    for name in exact_names:
-        for i, h in enumerate(header):
-            if h.strip().lower() == name.lower():
-                return i
-    for sub in fallback_substrings:
-        for i, h in enumerate(header):
-            hl = h.strip().lower()
-            if sub.lower() in hl and ('log' not in hl) and ('sql' not in hl) and ('fix' not in hl) and ('err' not in hl):
-                try:
-                    for r in sample_rows[:5]:
-                        float(r[i])
-                    return i
-                except:
-                    continue
-    raise KeyError(f"Cannot find numeric col {exact_names} in {header}")
-
-def extract_cat_from_row(qid_str, raw_cat_str):
-    raw_cat_str = str(raw_cat_str).strip()
-    for c in ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7']:
-        if raw_cat_str.upper().startswith(c):
-            return c
-    # Fallback ถ้าไม่มีคอลัมน์ Category
-    qnum = int(qid_str[1:])
-    return f"C{min(6, (qnum - 1) // 15) + 1}"
-
-def extract_var_from_row(qid_str, raw_var_str=""):
-    raw_var_str = str(raw_var_str).strip().upper()
-    for v in ['V1', 'V2', 'V3', 'V4', 'V5']:
-        if v in raw_var_str:
-            return v
-    qnum = int(qid_str[1:])
-    return f"V{((qnum - 1) % 5) + 1}"
-
-cat_keys = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7']
-short_cats_bar = [
-    'C1\n3VL Null',
-    'C2\nCorrelated',
-    'C3\nRel. Div.',
-    'C4\nFan Trap',
-    'C5\nDeep Scope',
-    'C6\nCASE WHEN',
-    'C7\nIIF / NVL'
-]
-short_cats_heat = [
-    'C1: 3VL Null',
-    'C2: Correlated',
-    'C3: Rel. Div.',
-    'C4: Fan Trap',
-    'C5: Deep Scope',
-    'C6: CASE WHEN',
-    'C7: IIF/NVL'
-]
-
-models_data = []
-var_buckets_all = {f"V{v}": {'zs': [], 'cot': [], 'ast': [], 'full': []} for v in range(1, 6)}
-
-for fpath in sorted(glob.glob("results_105_*.csv")):
-    with open(fpath, 'r', encoding='utf-8') as f:
-        reader = list(csv.reader(f))
-    if not reader: continue
-    header = reader[0]
-    clean_rows = {r[0].strip(): r for r in reader[1:] if r and len(r) >= len(header) and r[0].strip().startswith('Q') and r[0].strip()[1:].isdigit()}
-    if len(clean_rows) < 105: continue
-    qids = sorted(clean_rows.keys())
-    sample_list = [clean_rows[q] for q in qids[:5]]
-
-    idx_cat  = find_col_index(header, ['Category', 'Trap_Category', 'Cat', 'Subquery_Category'])
-    idx_var  = find_col_index(header, ['Variation', 'Var', 'Lang_Var', 'Prompt_Var'])
-    idx_zs   = find_numeric_col(header, ['ZS_EX', 'ZeroShot_EX'], ['zs_ex'], sample_list)
-    idx_cot  = find_numeric_col(header, ['CoT_EX'], ['cot_ex'], sample_list)
-    idx_ast  = find_numeric_col(header, ['AST_EX', 'GuardAST_EX', 'AST_Only_EX'], ['ast_ex'], sample_list)
-    idx_full = find_numeric_col(header, ['Full_EX', 'GuardFull_EX', 'GUARD_EX'], ['full_ex'], sample_list)
-    idx_fves = find_numeric_col(header, ['Full_VES', 'GuardFull_VES', 'GUARD_VES'], ['full_ves'], sample_list)
-
-    buckets = {c: {'zs': [], 'cot': [], 'ast': [], 'full': []} for c in cat_keys}
-    for q in qids:
-        row = clean_rows[q]
-        raw_c = row[idx_cat] if idx_cat >= 0 else ""
-        raw_v = row[idx_var] if idx_var >= 0 else ""
-        c_key = extract_cat_from_row(q, raw_c)
-        v_key = extract_var_from_row(q, raw_v)
-
-        z_val = int(float(row[idx_zs]))
-        c_val = int(float(row[idx_cot]))
-        a_val = int(float(row[idx_ast]))
-        f_val = int(float(row[idx_full]))
-
-        buckets[c_key]['zs'].append(z_val)
-        buckets[c_key]['cot'].append(c_val)
-        buckets[c_key]['ast'].append(a_val)
-        buckets[c_key]['full'].append(f_val)
-
-        var_buckets_all[v_key]['zs'].append(z_val)
-        var_buckets_all[v_key]['cot'].append(c_val)
-        var_buckets_all[v_key]['ast'].append(a_val)
-        var_buckets_all[v_key]['full'].append(f_val)
-
-    models_data.append({
-        'model': resolve_name(os.path.basename(fpath)),
-        'overall_zs': statistics.mean(int(float(clean_rows[q][idx_zs])) for q in qids)*100,
-        'overall_cot': statistics.mean(int(float(clean_rows[q][idx_cot])) for q in qids)*100,
-        'overall_ast': statistics.mean(int(float(clean_rows[q][idx_ast])) for q in qids)*100,
-        'overall_full': statistics.mean(int(float(clean_rows[q][idx_full])) for q in qids)*100,
-        'overall_fves': statistics.mean(float(clean_rows[q][idx_fves]) for q in qids),
-        'cats': {c: {m:
-
-=== [3] CHECK LOCAL OLLAMA & ENV API KEYS STATUS (SAFE MASKED) ===
-  Env LLM_PROVIDER        : NOT SET
-  Env LLM_BASE_URL        : NOT SET
-  Env OPENAI_API_KEY      : NOT SET
-  Env LLM_API_KEY         : NOT SET
-  Env GEMINI_API_KEY      : NOT SET
-  Env OPENROUTER_API_KEY  : NOT SET
-  Env DEEPINFRA_API_KEY   : NOT SET
-
-Ollama local models:
-NAME                   ID              SIZE      MODIFIED    
-codegemma:7b           0c96700aaada    5.0 GB    5 weeks ago    
-llama3.1:8b            46e0c10c039e    4.9 GB    5 weeks ago    
-qwen2.5-coder:7b       dae161e27b0e    4.7 GB    5 weeks ago    
-deepseek-coder:6.7b    ce298d984115    3.8 GB    6 weeks ago    
 
