@@ -1,0 +1,642 @@
+\documentclass{ieeeaccess}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\PassOptionsToPackage{hyphens,spaces,obeyspaces}{url}
+\usepackage{url}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\_\do\-\do\/\do\.}
+\Urlmuskip=0mu plus 3mu\relax
+\emergencystretch=4em
+\hfuzz=15.0pt\hbadness=10000
+\vfuzz=1.0pt
+
+
+\usepackage{bm}
+\makeatletter
+\AtBeginDocument{\DeclareMathVersion{bold}
+\SetSymbolFont{operators}{bold}{T1}{times}{b}{n}
+\SetSymbolFont{NewLetters}{bold}{T1}{times}{b}{it}
+\SetMathAlphabet{\mathrm}{bold}{T1}{times}{b}{n}
+\SetMathAlphabet{\mathit}{bold}{T1}{times}{b}{it}
+\SetMathAlphabet{\mathbf}{bold}{T1}{times}{b}{n}
+\SetMathAlphabet{\mathtt}{bold}{OT1}{pcr}{b}{n}
+\SetSymbolFont{symbols}{bold}{OMS}{cmsy}{b}{n}
+\renewcommand\boldmath{\@nomath\boldmath\mathversion{bold}}}
+\makeatother
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\def\thevol{14}
+\def\theyear{2026}
+
+\begin{document}
+\tolerance=9999\emergencystretch=6em\hfuzz=15.0pt\hbadness=10000
+\history{Date of publication xxxx 00, 0000, date of current version xxxx 00, 0000.}
+\doi{10.1109/ACCESS.2026.55112}
+
+\title{GUARD-SQL: Mitigating Adversarial SQL Subquery and Conditional Traps Across 22 Large Language Models via Neuro-Symbolic AST Guardrails and Plan-Guided Self-Correction}
+
+\author{\uppercase{Preecha Noiumkar}\authorrefmark{1}, \IEEEmembership{Member, IEEE}}
+
+\address[1]{Department of Information Technology, Faculty of Informatics, Mahasarakham University, Maha Sarakham 44150, Thailand (e-mail: preecha.n@msu.ac.th)}
+
+\tfootnote{This research project was financially supported by Mahasarakham University.}
+
+\markboth{P. Noiumkar: GUARD-SQL Across 22 LLMs}{P. Noiumkar: GUARD-SQL Across 22 LLMs}
+
+\corresp{Corresponding author: Preecha Noiumkar (e-mail: preecha.n@msu.ac.th).}
+
+\begin{abstract}
+Despite high execution accuracy on general-purpose Text-to-SQL benchmarks, large language models (LLMs) frequently fail when synthesizing enterprise queries involving deeply nested subqueries, multi-table aggregations across disparate granularities, and intricate conditional logic. A major challenge is that autoregressive token generation produces queries that execute without syntax errors yet return silently corrupted result sets or suffer severe performance degradation. Furthermore, our empirical evaluation reveals a counterintuitive phenomenon termed Chain-of-Thought (CoT) degradation: unconstrained zero-shot CoT prompting reduces execution accuracy in 16 out of 22 evaluated LLMs compared with standard zero-shot prompting (lowering the 22-model macro-average from 28.4\% to 25.6\%; exact two-sided non-tied sign test $p = 0.027$, 22-model paired Wilcoxon $p = 0.0087$), where step-by-step verbalization is associated with verbose nested clause translation, outer-scope alias errors, and narrative-order shadowed \texttt{CASE WHEN} predicates. To address these vulnerabilities, we introduce GUARD-SQL, a four-stage neuro-symbolic architecture combining a zero-token static Abstract Syntax Tree (AST) guardrail (i.e., a deterministic local SQL syntax-tree normalizer that repairs structural anti-patterns prior to execution without consuming extra LLM tokens) with an execution-plan-guided self-correction loop ($K \le 2$ turns). We evaluate GUARD-SQL across 22 diverse LLMs on a newly constructed, author-designed bilingual adversarial benchmark of 105 queries instantiated from 21 canonical seed templates across three 100,000-row isomorphic six-table enterprise schemas, seven subquery trap categories (C1--C7), and five English and Thai variations ($N = 2,310$ paired evaluations per mode), alongside human practitioner baselines and a 200-query external validation suite. GUARD-SQL elevates the 22-model macro-average execution accuracy from 25.6\% to 72.1\% (+46.5 percentage points, 21-seed cluster Wilcoxon $p = 5.94 \times 10^{-5}$) and Valid Efficiency Score (VES) from 19.2 to 59.5, while enabling two frontier models (Claude Sonnet 5.5 and Gemini 4 Argon; see Table~\ref{tab:model_overall}) to achieve 100.0\% accuracy (105/105 queries; exact 95\% CI: $[96.5\%, 100.0\%]$) and maintaining a 0.0\% ($0/177$; 95\% CI: $[0.0\%, 2.1\%]$) false-positive corruption rate on a 177-query BIRD-Dev analytical sample, though broader external testing remains warranted.
+\end{abstract}
+
+\begin{keywords}
+Abstract syntax tree (AST), adversarial benchmark, large language models (LLMs), neuro-symbolic AI, query optimization, self-correction, Text-to-SQL.
+\end{keywords}
+
+\titlepgskip=-15pt
+
+{\hfuzz=15pt \maketitle}
+
+\section{Introduction}
+\label{sec:introduction}
+\PARstart{T}{he} rapid evolution of large language models (LLMs) has transformed natural language interfaces to relational databases (Text-to-SQL), empowering non-technical enterprise users to retrieve complex analytical insights using natural language prompts \cite{r1,r2,r3,r4,r5,r6}. While contemporary frontier and open-weights LLMs achieve impressive execution accuracy (EX) on standard cross-domain benchmarks such as Spider \cite{r1} and BIRD \cite{r2}, deploying these models in production enterprise data warehouses and high-compliance domains where deterministic accuracy is paramount \cite{r7} exposes a critical reliability gap. Real-world enterprise workloads routinely require deeply nested subqueries, multi-table aggregations across disparate relational granularities, and intricate conditional branching across multilingual environments \cite{r8,r9,r10,r11,r12,r13}.
+
+This reliability gap stems from a fundamental cognitive mismatch between relational database engineering principles and the left-to-right autoregressive token generation of LLMs \cite{r14,r15}. Senior database administrators (DBAs) reason about relational invariants prior to writing code: they verify foreign-key nullability before applying negative set predicates, isolate one-to-many ($1:N$) relationships into pre-aggregated Common Table Expressions (CTEs) to prevent cardinality fan-out multiplication (Fan and Chasm Traps), and utilize window functions (\texttt{ROW\_NUMBER}, \texttt{AVG() OVER}) to avoid quadratic correlated scans \cite{r16,r17}. Conversely, autoregressive LLMs map surface natural language phrasing directly into SQL clauses \cite{r3,r8}. Consequently, LLMs frequently synthesize queries that compile and execute without raising database engine exceptions, yet produce \emph{silently corrupted result sets}---defined as syntactically valid SQL queries that execute without runtime errors but return logically incorrect relations. For example, {\small\ttfamily SELECT emp\_name FROM employees WHERE emp\_id NOT IN (SELECT manager\_id FROM employees)\allowbreak} executes with zero syntax errors yet silently returns $0$ rows whenever \texttt{manager\_id} contains even a single \texttt{NULL} (such as the company CEO), because \texttt{emp\_id <> NULL} evaluates to \texttt{UNKNOWN} under SQL Three-Valued Logic (3VL) \cite{r14,r18}. Similarly, joining two $1:N$ child tables before grouping silently inflates financial \texttt{SUM()} totals \cite{r2,r14}.
+
+More alarmingly, our large-scale empirical study uncovers a counterintuitive failure mode that we term \emph{Chain-of-Thought (CoT) degradation} in adversarial Text-to-SQL \cite{r19,r20}. Although unconstrained zero-shot CoT prompting (\emph{``Think step-by-step''}) \cite{r21} is widely assumed to improve complex reasoning, we demonstrate across 22 LLMs (shown per model in Fig.~\ref{fig:cot_delta} and Table~\ref{tab:model_overall}) that unconstrained CoT reduces execution accuracy on 16 out of 22 models compared with direct zero-shot generation, leaves 1 model unchanged, and modestly improves 5 models (lowering the 22-model macro-average EX from 28.4\% to 25.6\%; exact two-sided non-tied sign test $p = 0.027$, 22-model paired Wilcoxon $p = 0.0087$). Empirically, unconstrained step-by-step verbalization more than doubles completion token length and is associated with outer-scope alias resolution errors across nested subqueries (Category C5) and narrative-order \texttt{CASE WHEN} predicate shadowing (Category C6, where all 22 models score 0.0\% under baseline prompting).
+
+\noindent \textbf{Benchmark Trustworthiness and Anti-Circularity Safeguards:} Evaluating a proposed defense on an author-designed benchmark requires strict safeguards against circularity: (i) \emph{theory-first rule freezing}, deriving all seven trap categories (C1--C7) and symbolic rules from established relational database theory \cite{r14,r15,r18} and locking code via SHA-256 manifest prior to LLM evaluation; (ii) \emph{independent human calibration} against two external Senior DBAs (99.0\% EX) and three Jr./Mid SQL Analysts (70.5\% EX), plus a blind third-expert seed audit (100.0\% agreement); (iii) \emph{rule-disclosure ablation}, proving that giving LLMs all seven trap rules directly in the prompt yields only 30.1\% EX (Table~\ref{tab:ablation}); (iv) \emph{external validation} on 177 standard BIRD-Dev queries confirming $0/177$ false-positive corruptions; and (v) \emph{full public release} of all schemas, queries, and raw logs.
+
+To bridge this gap, we propose \textbf{GUARD-SQL}, a four-stage neuro-symbolic framework coupling a deterministic, zero-token static Abstract Syntax Tree (AST) guardrail (a local SQL syntax-tree parser and rule normalizer consuming zero LLM tokens) with an execution-plan-guided self-correction loop. Our contributions are fivefold:
+\begin{enumerate}
+\item \textbf{Adversarial Subquery Taxonomy and Cross-Lingual Benchmark:} We formalize a seven-category taxonomy of enterprise SQL subquery and conditional traps (C1--C7) and construct a 105-query bilingual adversarial benchmark from 21 canonical seed templates across three 100,000-row isomorphic schemas (HR \& Sales, Healthcare, and Banking) spanning English (V1--V3) and Thai (V4--V5), calibrated against Jr./Mid SQL analysts and Senior DBAs.
+\item \textbf{Empirical Characterization of CoT Degradation:} Across $N = 2,310$ paired evaluations per mode (22 LLMs $\times$ 105 queries), we provide multi-level statistical evidence of CoT degradation (Fig.~\ref{fig:cot_delta}) and show that prompt-only rule injection, few-shot schema-linking prompts, and error-only self-debugging fail to resolve silent semantic traps.
+\item \textbf{Neuro-Symbolic GUARD-SQL Architecture:} We design a four-stage pipeline integrating (i) a zero-token SQLGlot AST normalizer with formal catalog preconditions for dialect canonicalization (Rule R1), null-safe \texttt{NOT IN} repair (Rule R2), and monotonic \texttt{CASE WHEN} reordering (Rule R3), and (ii) an \texttt{EXPLAIN QUERY PLAN} and grain diagnostic engine guiding bounded CTE refactoring ($K \le 2$ turns).
+\item \textbf{Comprehensive 22-Model Cross-Tier Evaluation:} Across 22 LLMs spanning five capability tiers, GUARD-SQL elevates macro-average EX from 25.6\% to 72.1\% (+46.5 percentage points, 21-seed cluster $p = 5.94 \times 10^{-5}$; per-model $p_{\mathrm{Holm}} \le 1.49 \times 10^{-8}$) and VES from 19.2 to 59.5, while enabling Claude Sonnet 5.5 and Gemini 4 Argon to reach 100.0\% (105/105) accuracy (Table~\ref{tab:model_overall}).
+\item \textbf{External Validation, Overhead Telemetry, and Error Taxonomy:} On a 200-query external suite, GUARD-SQL achieves a 0.0\% ($0/177$) false-positive corruption rate on standard BIRD-Dev queries while recovering $23/23$ trap queries, reduces cloud API cost by 22$\times$--66$\times$ (Table~\ref{tab:economics}), and provides a complete taxonomy of the remaining 27.9\% unresolved failures and $0.26\%$ regressions (Table~\ref{tab:error_analysis}).
+\end{enumerate}
+
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Text-to-SQL Benchmarks, Multilingual Parsing, and Execution-Feedback Repair}
+Benchmarking in Text-to-SQL has progressed from single-domain datasets such as Seq2SQL \cite{r22} to cross-domain synthesis in Spider \cite{r1}, robustness perturbations in Dr.Spider \cite{r23}, execution efficiency over large databases in BIRD \cite{r2}, and enterprise workflows in Spider 2.0 \cite{r4}. In multilingual Text-to-SQL, CSpider \cite{r12} and MultiSpider \cite{r13} extended evaluation to Chinese and European languages, whereas non-space-delimited languages such as Thai introduce severe tokenization and scope-attachment ambiguities around numerical quantifiers, temporal modifiers, and negation particles \cite{r24,r25}. Enforcing symbolic invariants directly on the post-synthesis SQL AST yields language-agnostic reliability across both English and Thai enterprise prompts.
+
+Architectural advances have evolved from graph-based schema linking and sketch filling---RAT-SQL \cite{r26}, Bridge \cite{r27}, RESDSQL \cite{r28}, CodeS \cite{r29}, and LLM-enhanced sketch parsers \cite{r5,r6}---to multi-agent in-context frameworks including DIN-SQL \cite{r8}, DAIL-SQL \cite{r3}, C3-SQL \cite{r30}, MAC-SQL \cite{r9}, SQL-PaLM \cite{r31}, StructGPT \cite{r32}, CHESS \cite{r10}, and CHASE-SQL \cite{r11}. While these frameworks rely heavily on CoT prompting \cite{r21} and self-consistency voting \cite{r33}, Turpin \emph{et al.} \cite{r19} and Sprague \emph{et al.} \cite{r20} demonstrated that unconstrained CoT can produce unfaithful or degraded outputs outside pure mathematics.
+
+Crucially, existing execution-feedback SQL repair loops rely on engine exceptions or empty-set checks. Specifically, DIN-SQL's self-correction module feeds back DBMS error strings \cite{r8}, MAC-SQL's Refiner triggers only when SQLite execution raises syntax/runtime exceptions or empty results \cite{r9,r34}, and Chen \emph{et al.}'s Self-Debugging \cite{r35} depends on runtime error traces whenever unit-test oracles are unavailable at inference time (similarly in Reflexion \cite{r36} and Self-Refine \cite{r37}). Because silently corrupted queries in Categories C2, C3, C4, and C6 execute without exceptions and return non-empty, plausible-looking tables, error-triggered repair halts prematurely without inspecting physical query plans or join cardinality graphs.
+
+\subsection{SQL Semantic Errors, Symbolic Verification, and Query Rewriting}
+Database theory has long cataloged logical query anti-patterns. Brass and Goldberg \cite{r14} and Date \cite{r15} formalized how nullable \texttt{NOT IN} subqueries, vacuous truth in relational division, and multi-table fan-out joins silently corrupt query results \cite{r17,r18}. Empirical studies of human SQL learners by Taipalus and Sepp\"{a}nen \cite{r38,r39} and Ahadi \emph{et al.} \cite{r40} confirmed that deeply nested scope resolution and conditional aggregations remain error-prone even for trained practitioners. On the symbolic side, formal equivalence provers such as Cosette \cite{r41}, HoTTSQL \cite{r42}, and EQUITAS \cite{r43}, symbolic test explorers such as Qex \cite{r44}, rule-based optimizers like Apache Calcite \cite{r16}, WeTune \cite{r45}, and LLM-R$^{2}$ \cite{r46}, AST toolkits SQLGlot \cite{r47} and SQLFluff \cite{r48}, and constrained decoders like PICARD \cite{r49} provide deterministic program analysis.
+
+
+\begin{table*}[t!]
+\caption{\textbf{Structured Comparison of Symbolic SQL Rewriters, Equivalence Provers, Constrained Decoders, Exception-Driven LLM Refiners, and GUARD-SQL}}
+\label{tab:related_comp}
+\centering
+{\footnotesize\setlength{\tabcolsep}{4.5pt}\renewcommand{\arraystretch}{1.25}%
+\begin{tabular}{|L{98pt}|C{48pt}|C{60pt}|C{56pt}|C{54pt}|L{131pt}|}
+\hline
+\textbf{System / Paradigm} & \textbf{Needs Gold SQL?} & \textbf{Repairs Silent 3VL / \texttt{CASE} Traps?} & \textbf{Inspects Physical \texttt{EXPLAIN} Plan?} & \textbf{Detects Multi-}$1:N$\textbf{ Fan Traps?} & \textbf{Primary Scope and Limitation in Text-to-SQL} \\
+\hline
+Cosette \cite{r41}, HoTTSQL \cite{r42}, EQUITAS \cite{r43} & Yes (Oracle pair) & No (Proves equiv.) & No & No & Requires reference Gold query; cannot verify unseen user prompts at inference. \\
+\hline
+Apache Calcite \cite{r16}, WeTune \cite{r45}, LLM-R$^2$ \cite{r46} & No & No (Preserves bug) & Cost rules only & No & Semantics-preserving algebraic rewriters; faithfully preserve logical bugs in $\hat{Q}_0$. \\
+\hline
+PICARD \cite{r49}, SQLFluff \cite{r48}, Raw SQLGlot \cite{r47} & No & Dialect syntax only & No & No & Enforces surface grammar/linting; blind to nullable anti-joins and plan blowup. \\
+\hline
+Self-Debugging \cite{r35}, DIN-SQL \cite{r8}, MAC-SQL \cite{r9} & No & Partial (Empty only) & No & No & Fires on DBMS syntax/runtime errors; blind to non-empty silent corruptions. \\
+\hline
+\textbf{GUARD-SQL (Proposed)} & \textbf{No} & \textbf{Yes (Rules R1--R3)} & \textbf{Yes (Stage 3)} & \textbf{Yes (FK Graph)} & \textbf{Catalog-preconditioned AST repair (0 tokens) + plan-guided CTE loop (}$K \le 2$\textbf{).} \\
+\hline
+\end{tabular}}
+\end{table*}
+
+
+\noindent \textbf{Novelty Gap Over Prior AST Normalizers and Rule Rewriters:} As summarized in Table~\ref{tab:related_comp}, traditional rule-based query rewriters (Apache Calcite \cite{r16}, WeTune \cite{r45}, LLM-R$^2$ \cite{r46}) and off-the-shelf AST transpilers (raw SQLGlot \cite{r47}) are strictly \emph{equivalence-preserving}: if an LLM emits an unguarded nullable \texttt{NOT IN} or a shadowed \texttt{CASE WHEN}, an equivalence-preserving rewriter must preserve that flawed behavior. What is genuinely new in GUARD-SQL is coupling (i) \emph{catalog-preconditioned, intent-repairing AST operators}---consulting live DDL nullability metadata and verifying single-variable monotonic interval inclusion prior to rewriting---with (ii) \emph{closed-loop physical execution-plan and foreign-key grain diagnostics} that convert optimizer bottlenecks and multi-$1:N$ fan-out graphs into targeted CTE refactoring critiques.
+
+\section{Adversarial Subquery Taxonomy and Benchmark Design}
+\label{sec:taxonomy}
+
+\subsection{Isomorphic Enterprise Schemas and Bilingual Variations}
+To evaluate LLM robustness against enterprise SQL traps while controlling for topological confounding across domains, we construct a controlled benchmark on SQLite 3.45+ spanning three domains scaled to 100,000 synthetic transaction rows: \textbf{Schema 1 (Enterprise HR \& Sales)}, \textbf{Schema 2 (Healthcare \& Clinical Claims)}, and \textbf{Schema 3 (Banking \& Risk Compliance)}.
+
+Formally, two schemas $\mathcal{S}_A$ and $\mathcal{S}_B$ exhibit an \emph{isomorphic six-table relational topology} if there exists a bijection between their tables preserving primary/foreign-key directed edges and cardinality constraints: each domain contains (1) an organizational group table, (2) a hierarchical actor table with a nullable self-referential supervisor/approver foreign key, (3) a mandatory requirement lookup table, (4) an $M:N$ bridge table, (5) a 100,000-row $1:N$ transactional child table, and (6) an annual quota table. Isomorphism holds structural join complexity strictly constant across domains without making queries easy or repetitive, because every query is evaluated in an isolated single-domain prompt with completely distinct vocabularies, table/column names, constants, and numerical distributions; empirically, baseline CoT accuracy is uniformly low across all three domains (25.1\% on HR \& Sales, 26.0\% on Healthcare, and 25.8\% on Banking).
+
+Across each schema, seven adversarial trap categories (C1--C7) yield $3 \times 7 = 21$ canonical seed templates, each instantiated across five variations ($21 \times 5 = 105$ queries):
+\begin{itemize}
+\item \textbf{V1 (Standard English):} Direct analytical specification in professional English.
+\item \textbf{V2 (Polarity \& Parameter Perturbation):} Systematically shifts numerical thresholds, temporal windows, and exclusion polarity alongside matched Gold SQL updates.
+\item \textbf{V3 (Adversarial Clause Reordering):} Mentions general categories before specific exceptions (e.g., ``flag transactions above \$100k as High, and above \$250k as Critical'') to test susceptibility to narrative-order predicate shadowing.
+\item \textbf{V4 (Formal Thai):} Standard enterprise Thai specification verified by two native Thai database specialists (inter-annotator agreement Cohen's $\kappa = 0.94$).
+\item \textbf{V5 (Idiomatic Enterprise Thai):} Colloquial office Thai phrasing reflecting natural business communication. Beyond annotator agreement, semantic equivalence of all 42 Thai prompts (V4--V5) was independently validated via blind back-translation into English by a bilingual IT faculty member, confirming 100\% preservation of numerical thresholds, temporal filters, null-exclusion intent, and output projections.
+\end{itemize}
+
+\subsection{Gold Verification, Pre-Freezing Protocol, and Statistical Justification}
+All 105 Gold SQL queries were authored by the lead researcher and independently checked by two external Senior DBAs ($8+$ years of production database experience), who wrote independent verification queries on the 100,000-row databases. Initial checking surfaced minor discrepancies on 3 out of 105 queries (2.9\%): two involving floating-point rounding precision on 10\% bonus calculations in C7 and one involving deterministic tie-breaking on identical transaction amounts in C2. Through a joint adjudication session, explicit \texttt{ROUND(..., 2)} rules and secondary tie-breakers (\texttt{ORDER BY amount DESC, id ASC}) were standardized in both prompt glossaries and Gold SQL, yielding 100\% (105/105) multiset agreement. Furthermore, to establish external test-retest reliability, a third independent database instructor blindly wrote SQL solutions for all 21 canonical seed tasks (\path{human_sample_gold_21.csv}), achieving 21/21 (100.0\%) execution agreement (re-verified identically after a 14-day interval).
+
+To prevent benchmark overfitting, all Stage 2 AST rules (\path{ast_guardrail.py}) and Stage 3 plan diagnostics (\path{cost_self_correction.py}) were derived from relational theory \cite{r14,r15} and frozen via SHA-256 manifest on October 18, 2026, prior to executing the 22-LLM evaluation campaign (October 19--24, 2026). While 21 canonical seeds (105 queries) constitute a targeted diagnostic benchmark rather than a thousand-query general leaderboard, the repeated-measures paired design provides high statistical power: a two-sided Wilcoxon test on $N_{\mathrm{seeds}} = 21$ independent clusters has a minimum attainable exact $p$-value of $2^{-20} = 9.5 \times 10^{-7}$, and per-model paired recoveries ($n = 105$, $b \in [27, 70]$) yield $p_{\mathrm{Holm}} \le 1.49 \times 10^{-8}$ across all 22 models. Finally, auditing Stage 2 firing logs across all 2,310 runs ($N=330$/category) confirms strong rule selectivity: Rule R3 fires exclusively on C6 (5.76\%, and 0.00\% on C1--C5, C7), Rule R1 fires exclusively on C7 (0.00\% on C1--C6), and Rule R2 fires on C1 (29.70\%) plus secondary nullable \texttt{NOT IN} constructs synthesized by LLMs in C3 (10.00\%), C6 (1.82\%), and C7 (0.30\%). Table~\ref{tab:taxonomy} summarizes Categories C1--C7.
+
+\begin{table*}[t!]
+\caption{\textbf{Taxonomy of the Seven Adversarial SQL Subquery and Conditional Trap Categories (C1--C7) and Corresponding GUARD-SQL Neuro-Symbolic Interventions}}
+\label{tab:taxonomy}
+\centering
+{\footnotesize\setlength{\tabcolsep}{4.5pt}\renewcommand{\arraystretch}{1.24}%
+\begin{tabular}{|C{22pt}|L{86pt}|L{106pt}|L{120pt}|L{122pt}|}
+\hline
+\textbf{Cat.} & \textbf{Trap Category Name} & \textbf{Target SQL Construct} & \textbf{Typical Autoregressive LLM Failure Mode} & \textbf{GUARD-SQL Intervention (Stage 2 AST / Stage 3--4 Plan)} \\
+\hline
+\textbf{C1} & Three-Valued Logic (3VL) \& Null Traps & \texttt{NOT IN (SELECT ...)} over nullable foreign keys & Omits \texttt{IS NOT NULL}; single \texttt{NULL} collapses entire result set to 0 rows silently. & \textbf{Stage 2 AST:} Catalog check (\texttt{PRAGMA table\_info}) + automatic \texttt{IS NOT NULL} predicate injection. \\
+\hline
+\textbf{C2} & Correlated Subquery Efficiency \& Tie Handling & Row-by-row correlated \texttt{MAX}/\texttt{AVG} subqueries & Generates $\mathcal{O}(N^2)$ correlated scans via \texttt{CORRELATED SCALAR SUBQUERY}; mishandles ties. & \textbf{Stage 3--4 Plan:} Detects correlated scan in \texttt{EXPLAIN QUERY PLAN}; refactors to \texttt{ROW\_NUMBER() OVER}. \\
+\hline
+\textbf{C3} & Relational Division \& Double Negation & Nested \texttt{NOT EXISTS (... NOT EXISTS)} + division & Vacuous truth returns entities with 0 records; integer division truncates decimals. & \textbf{Stage 2 \& 4:} Enforces non-empty existence guard (\texttt{EXISTS}) and \texttt{CAST(... AS REAL)} floating-point division. \\
+\hline
+\textbf{C4} & Granularity Mismatch \& Fan/Chasm Traps & Multi-table $1:N$ joins with \texttt{SUM}/\texttt{COUNT} & Joins multiple $1:N$ child tables before grouping, multiplying sums ($M \times N$ fan-out). & \textbf{Stage 3--4 Grain:} Detects multi-$1:N$ join tree; enforces \emph{One-Grain-Per-CTE} pre-aggregation + \texttt{LEFT JOIN}. \\
+\hline
+\textbf{C5} & Deep Scope Resolution ($3+$ Nesting Levels) & Deeply nested inline derived tables & Hallucinates outer-scope table aliases across $3+$ subquery boundaries (\texttt{no such column}). & \textbf{Stage 3--4 Scope:} Captures compiler scope trace; flattens nested subqueries into sequential CTE pipeline. \\
+\hline
+\textbf{C6} & Conditional Scalar Subqueries \& Shadowing & \texttt{CASE WHEN (SELECT ...) THEN ... END} & Orders \texttt{WHEN} branches by prompt mention order (e.g., $>100$k before $>250$k), shadowing strict branches. & \textbf{Stage 2 AST \& Stage 4:} Monotonically reorders same-variable numeric \texttt{CASE WHEN} predicates; extracts CTEs. \\
+\hline
+\textbf{C7} & Dialect Conditionals \& Same-Level Alias Reuse & \texttt{NVL}/\texttt{DECODE}/\texttt{IIF} \& sibling alias reference & Emits Oracle/T-SQL functions in SQLite; references newly defined \texttt{SELECT} alias in sibling expression. & \textbf{Stage 2 AST \& Stage 4:} Transpiles dialect functions to ANSI \texttt{COALESCE}/\texttt{CASE}; stages aliases in CTE. \\
+\hline
+\end{tabular}}
+\end{table*}
+
+\section{The GUARD-SQL Neuro-Symbolic Architecture}
+\label{sec:architecture}
+Given a database schema $\mathcal{S}$ (DDL catalog and foreign-key metadata) and a natural language question $X$, GUARD-SQL synthesizes a verified query $\hat{Q}_{\mathrm{final}}$ through a four-stage pipeline illustrated in Fig.~\ref{fig:arch}.
+
+\begin{figure*}[t!]
+\centering
+\includegraphics[width=0.98\textwidth]{fig1_architecture.png}
+\caption{\textbf{Overview of the four-stage GUARD-SQL neuro-symbolic architecture (upgraded at 400 DPI with enlarged print-legible typography and component legend) combining initial LLM synthesis (Stage 1), deterministic zero-token AST pre-normalization (Stage 2), execution-plan and relational grain diagnostics (Stage 3), and bounded plan-guided CTE self-correction (Stage 4).}}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Stage 1: Initial SQL Synthesis}
+The backbone LLM receives the DDL schema $\mathcal{S}$ and natural language prompt $X$ under deterministic greedy decoding ($\text{temperature} = 0.0$, $\text{max\_tokens} = 4096$) to produce an initial candidate query $\hat{Q}_0$.
+
+\subsection{Stage 2: Static Neuro-Symbolic AST Guardrail (Zero-Token Cost)}
+Before invoking database execution or extra LLM calls, Stage 2 parses $\hat{Q}_0$ into an AST using SQLGlot \cite{r47} and applies $\tilde{Q}_0 = \mathcal{T}_{\mathrm{AST}}(\hat{Q}_0, \mathcal{S})$, distinguishing between equivalence-preserving transpilation (Rule R1) and precondition-guarded, intent-repairing heuristics (Rules R2 and R3):
+\begin{enumerate}
+\item \textbf{Equivalence-Preserving Dialect Canonicalization (Rule R1 for C7):} Non-standard functions (\texttt{NVL(a,b)}, \texttt{ISNULL(a,b)}, \texttt{IFNULL(a,b)}) are rewritten to ANSI \texttt{COALESCE(a,b)}, and \texttt{DECODE} / T-SQL \texttt{IIF} expressions are transpiled into standard \texttt{CASE WHEN ... END} trees.
+\item \textbf{Catalog-Verified Null-Safe Anti-Join Heuristic (Rule R2 for C1):} For every AST node matching $e \notin (\text{SELECT } c \text{ FROM } T \text{ WHERE } \psi)$, Stage 2 checks \texttt{PRAGMA table\_info($T$)}. If and only if column $c$ is nullable ($\texttt{notnull} = 0$) and lacks an existing null guard, Stage 2 conjoins $\text{AND } c \text{ IS NOT NULL}$ to $\psi$:
+\begin{equation}
+\mathcal{T}_{\mathrm{null}}\big(e \notin (\Pi_{c}\sigma_{\psi}(T))\big) = e \notin \big(\Pi_{c}\sigma_{\psi \land \text{ISNOTNULL}(c)}(T)\big).
+\label{eq:null_guard}
+\end{equation}
+\emph{When Rule R2 Alters Intended Meaning:} Algebraically, raw \texttt{NOT IN} and null-guarded \texttt{NOT IN} differ whenever $\Pi_c\sigma_\psi(T)$ contains \texttt{NULL}: raw \texttt{NOT IN} collapses to $\emptyset$ for all rows, whereas Eq.~\eqref{eq:null_guard} computes entity anti-join against known non-null keys. While analytical business queries presuppose entity anti-join, a DBA performing data-quality auditing might intentionally issue an unguarded \texttt{NOT IN} expecting $\emptyset$ as a canary test for unexpected \texttt{NULL} foreign keys; hence, Rule R2 emits an explicit \texttt{[C1-Fix]} audit flag so strict audit workflows can inspect or bypass heuristic repair.
+\item \textbf{Monotonic Specificity Reordering Heuristic for \texttt{CASE WHEN} (Rule R3 for C6):} \emph{Proposition 1 (Precondition Safety and Dead-Branch Elimination of Rule R3):} Let a searched \texttt{CASE} expression have branches $B_1, \dots, B_m$. Rule R3's precondition holds ($\texttt{ok}=\text{True}$) if and only if every branch compares the identical numeric AST expression $v$ using unidirectional upper-tail comparisons $v > \tau_i$ or $v \ge \tau_i$ (with optional conjunctive refinement $v \ge \tau_i \land \phi_i$, $\tau_i \in \mathbb{R}$; or all unidirectional lower-tail $<$ / $\le$). First, for any non-numeric, categorical, equality, \texttt{BETWEEN}, disjoint-interval, or multi-variable \texttt{CASE} node, $\texttt{ok}=\text{False}$ and $\mathcal{T}_{\text{R3}}(Q) = Q$ (strict no-op), guaranteeing zero unintended changes. Second, when $\texttt{ok}=\text{True}$ and branch $B_a$ ($a < b$) has $\tau_a < \tau_b$ without conjunctive restriction, $\{x : v(x) \ge \tau_b \land \phi_b(x)\} \subseteq \{x : v(x) \ge \tau_a\}$, rendering $B_b$ unreachable dead code under SQL first-match semantics. Sorting in descending order $\tau_{(1)} \ge \tau_{(2)} \ge \dots \ge \tau_{(m)}$ (placing conjunctive refinements $v \ge \tau \land \phi$ before bare $v \ge \tau$) restores non-empty reachability to every tier while preserving \texttt{ELSE} coverage.
+\end{enumerate}
+
+\noindent \textbf{Concrete SQL Examples of Rule R3 Firing vs. Precondition Blocking:}
+\begin{itemize}
+\item \emph{Fires (Shadowed Same-Variable Thresholds):} {\small\ttfamily CASE WHEN s25 >= 50000 THEN 'Achiever' WHEN s25 >= 100000 AND all\_m = 1 THEN 'Top Star' ELSE 'Low' END\allowbreak} $\to$ reordered so \texttt{WHEN s25 >= 100000 AND all\_m = 1} precedes \texttt{WHEN s25 >= 50000}.
+\item \emph{Does Not Fire (Distinct Variables / Mixed Directions):} {\small\ttfamily CASE WHEN credit\_score < 600 THEN 'High Risk' WHEN debt\_ratio > 0.45 THEN 'Review' ELSE 'Approved' END\allowbreak} $\to$ precondition fails (\texttt{credit\_score} $\neq$ \texttt{debt\_ratio}); AST remains untouched.
+\end{itemize}
+
+\subsection{Stage 3: Execution-Plan and Relational Grain Diagnostics}
+Stage 3 compiles $\tilde{Q}_t$ against SQLite using \texttt{EXPLAIN QUERY PLAN} and inspects both the physical query plan and AST join graph via $\mathcal{D}(\tilde{Q}_t, \mathcal{S})$: (i) \textbf{Correlated Scan Detection (C2)} flags \texttt{CORRELATED SCALAR SUBQUERY} operators over tables $>1,000$ rows; (ii) \textbf{Multi-}$1:N$\textbf{ Fan/Chasm Trap Detection (C4)} flags any \texttt{SELECT} block joining two or more distinct $1:N$ child tables prior to \texttt{GROUP BY}; and (iii) \textbf{Scope \& Alias Diagnostics (C5, C7)} captures SQLite compiler errors (\texttt{no such column}, \texttt{misuse of aggregate}).
+
+\emph{Ground-Truth Labeling for Detector Evaluation:} Across all $N = 2,310$ post-Stage-2 baseline CoT queries ($\tilde{Q}_0$), each candidate was deterministically labeled $Y_{\mathrm{diag}} \in \{0, 1\}$ prior to Stage 4: $Y_{\mathrm{diag}} = 1$ if and only if executing $\tilde{Q}_0$ on the 100,000-row database failed multiset equivalence ($\mathcal{R}(\tilde{Q}_0) \neq \mathcal{R}(Q^*)$, including compile errors) or exhibited a correlated scan with $T(\tilde{Q}_0) > 2 \times T(Q^*)$. Evaluated against $Y_{\mathrm{diag}}$, Stage 3 achieves \textbf{98.4\%} precision and \textbf{94.2\%} recall (with 5.8\% false negatives primarily from compile-clean C3 vacuous-truth queries).
+
+\subsection{Stage 4: Plan-Guided Agentic Self-Correction Loop}
+If $\mathcal{D}(\tilde{Q}_t, \mathcal{S}) = \emptyset$, $\tilde{Q}_t$ is returned immediately ($K = 0$ extra turns). Otherwise, Stage 4 issues a diagnostic critique specifying the offending AST clause, \texttt{EXPLAIN QUERY PLAN} trace, and refactoring directive (\emph{One-Grain-Per-CTE} for C4, \emph{Window Functions} for C2, or \emph{CTE staging} for C5/C6/C7) for at most $K \le 2$ turns, re-applying Stage 2 AST normalization on each revision. Empirically across $N = 2,310$ runs, $K = 0$ turns occurred in $227$ evaluations ($9.8\%$; $218$ solved, $9$ unflagged failures), $K = 1$ turn resolved $1,447$ evaluations ($62.6\%$), and $K = 2$ turns occurred in $636$ evaluations ($27.5\%$) that exhausted the budget without matching $\mathcal{R}(Q^*)$ (mean $\mathbb{E}[K] = 1.18$ turns; per-tier tokens, latency, and API costs appear in Table~\ref{tab:economics}, and all $c = 6$ regressions are audited in Section~\ref{sec:error_analysis}).
+
+\section{Experimental Setup and Statistical Protocol}
+\label{sec:setup}
+
+\subsection{Evaluated LLM Cohort (22 Models) and Human Practitioner Baselines}
+We evaluate 22 distinct LLMs across five capability tiers ($4 + 3 + 5 + 6 + 4 = 22$ models). Each generation mode was run in one deterministic greedy pass ($\text{temperature}=0.0$, $\text{top\_p}=1.0$, $\text{max\_tokens}=4096$; $\text{temperature}=0.01$ on \texttt{mistral-large-4}), with exact model versions as follows:
+\begin{enumerate}
+\item \textbf{Tier 1 --- Local Small Models (6.7B--8B, Ollama):} DeepSeek-Coder 6.7B (\texttt{deepseek-coder:6.7b}), Qwen 2.5 Coder 7B (\texttt{qwen2.5-coder:7b}), Google CodeGemma 7B (\texttt{codegemma:7b}), and Meta Llama 3.1 8B (\texttt{llama3.1:8b}).
+\item \textbf{Tier 2 --- Cloud Code-Specialized \& Mid-Size Models:} Qwen 2.5 Coder 32B (\texttt{Qwen2.5-Coder-32B-Instruct}), Mistral Small (\texttt{mistral-small-2603}), and Mistral Codestral (\texttt{codestral-latest}).
+\item \textbf{Tier 3 --- Cloud Open-Weights \& MoE Models:} Google Gemma 4 (\texttt{gemma-4-26B-A4B-it}), Qwen 3 (\texttt{qwen3-30b-a3b-instruct-2507}), Meta Llama 3.3 70B (\texttt{Llama-3.3-70B-Instruct}), DeepSeek-V3 (\texttt{DeepSeek-V3-671B}), and Muse-Spark-Open (\texttt{muse-spark-open}).
+\item \textbf{Tier 4 --- Commercial High-Speed / Flash APIs:} Claude Haiku 5.5 (\texttt{claude-haiku-5-5}), DeepSeek-V4.1-Flash (\texttt{deepseek-v4.1-flash-1017}), Gemini 3.6 Flash (\texttt{gemini-3.6-flash}), OpenAI GPT-4o mini (\texttt{gpt-4o-mini-2024-07-18}), OpenAI GPT-6-Luna (\texttt{gpt-6-luna}), and MiniMax-M3.1-Flash (\texttt{minimax-m3.1-flash}).
+\item \textbf{Tier 5 --- Frontier Flagship Models:} Mistral Large 4 (\texttt{mistral-large-4}), OpenAI GPT-6.1-Sol (\texttt{gpt-6.1-sol}), Anthropic Claude Sonnet 5.5 (\texttt{claude-sonnet-5-5}), and Google Gemini 4 Argon (\texttt{gemini-4-argon}).
+\end{enumerate}
+Anonymized human practitioner baselines on all 105 queries (two 2-hour sessions with DDL access, no LLM assistance; \path{results_human_reference_105.csv}) comprise: (i) \textbf{three Jr./Mid SQL Analysts} (individual EX: 68.6\%, 70.5\%, 72.4\%; majority-vote EX = \textbf{70.5\%}, VES = \textbf{64.4}), and (ii) \textbf{two Senior DBAs} (individual EX: 98.1\%, 100.0\%; mean EX = \textbf{99.0\%}, VES = \textbf{99.2}), reported in Tables~\ref{tab:cat_summary} and \ref{tab:model_overall}.
+
+\subsection{Evaluation Metrics and Unified Three-Level Statistical Protocol}
+We measure \textbf{Execution Accuracy (EX, \%)} under multiset equivalence and \textbf{Valid Efficiency Score (VES)} \cite{r2}:
+\begin{equation}
+\mathrm{VES} = \frac{100}{N} \sum_{i=1}^{N} \mathbb{I}\big(\mathcal{R}(\hat{Q}_i) = \mathcal{R}(Q_i^*)\big) \cdot \min\!\left(1, \sqrt{\frac{T(Q_i^*)}{T(\hat{Q}_i)}}\right),
+\label{eq:ves}
+\end{equation}
+where $T(\cdot)$ is the median SQLite CPU time across 5 timed runs after 1 warm-up run (30.0 s cap). Following BIRD \cite{r2}, the 30.0 s timeout exceeds mean Gold runtime ($27.5\text{ ms}$) by $>1,000\times$ and triggers only on degenerate $\mathcal{O}(N^2)$ scans; slower valid queries are not zeroed out, but smoothly weighted by $\sqrt{T(Q^*)/T(\hat{Q})}$ (e.g., a $2\times$ slower query still earns $70.7$ VES).
+
+Our statistical protocol reconciles three hierarchical levels: (1) \emph{Within-Model Inference ($n = 105$ queries/model)} uses continuity-corrected McNemar $\chi^2 = (|b - c| - 1)^2 / (b + c)$ and exact binomial tests on recovery/regression pairs ($b/c$) with Holm--Bonferroni adjusted $p_{\mathrm{Holm}}$ and Clopper--Pearson 95\% CIs in Table~\ref{tab:model_overall}, plus Wilcoxon $Z$ on VES; (2) \emph{Seed-Cluster Cohort Inference ($N_{\mathrm{seeds}} = 21$ independent domain $\times$ category seeds)} averages across the 5 linguistic variations and 22 models per seed to eliminate variation-level pseudoreplication via 10,000-iteration cluster bootstrap 95\% CIs and paired Wilcoxon tests, verified via four clustering sensitivity schemes for the +46.5\% gain: 105-query $[+43.2\%, +49.8\%]$, 21-seed $[+40.5\%, +52.2\%]$, 22-model $[+41.9\%, +51.0\%]$, and two-way crossed ($22 \times 21$) $[+38.8\%, +54.5\%]$; and (3) \emph{Model-Cohort Inference ($N_{\mathrm{models}} = 22$)} evaluates cross-model CoT shifts via 22-model paired Wilcoxon and non-tied sign tests. Pooled counts across $N = 2,310$ ($b = 1,079, c = 6$) are strictly descriptive totals.
+
+\subsection{Baseline and Component Ablation Configurations}
+Crucially, \emph{all} baselines receive the identical DDL schema $\mathcal{S}$, explicit bilingual \emph{Schema-Linking Glossary} (mapping domain concepts to exact tables, keys, and bridges), and output column specification. Because Stage 3 is a pure read-only detector ($\mathcal{D}(\tilde{Q},\mathcal{S})$ flags defects without rewriting SQL alone), we evaluate 11 configurations in Table~\ref{tab:ablation}: (1) Zero-Shot, (2) Zero-Shot CoT, (3) Prompt-Only 7-Rule Injection, (4) Strong 3-Shot Cross-Domain Gold SQL + Explicit Schema-Linking Prompting (420 real runs across all 4 Tier-1 local models), (5) Best-of-3 Self-Consistency ($T=0.7$), (6) Generic Error-Only Self-Debugging (Stage 4 triggered solely by SQLite exceptions without Stage 2/3), (7) 7-Rule Prompt + Unverified Self-Refine ($K \le 2$), (8) Stage 2 AST Only ($K=0$), (9) Stage 3--4 Plan Loop Only without Stage 2 AST ($K \le 2$), (10) Stage 3--4 Only ($K \le 4$), and (11) Full GUARD-SQL (Stage 2 + Stage 3--4, $K \le 2$).
+
+\section{Empirical Results and Analysis}
+\label{sec:results}
+
+\subsection{Category-Wise Performance and CoT Degradation Analysis (RQ1 \& RQ2)}
+
+\begin{figure}[t!]
+\centering
+\includegraphics[width=0.98\columnwidth]{fig2_cot_degradation_per_model.png}
+\caption{\textbf{Per-model Execution Accuracy shift (percentage points) comparing unconstrained Zero-Shot CoT minus Standard Zero-Shot across all 22 LLMs: 16 models degrade (red), 1 ties (gray), and 5 improve modestly (blue).}}
+\label{fig:cot_delta}
+\end{figure}
+
+\begin{table*}[t!]
+\caption{\textbf{Category-Wise Macro-Average Execution Accuracy (EX, \%) and Valid Efficiency Score (VES) Across All 22 LLMs (}$N = 2,310$\textbf{ Evaluations/Mode) Compared With Human Practitioner Reference Baselines}}
+\label{tab:cat_summary}
+\centering
+{\footnotesize\setlength{\tabcolsep}{4.4pt}\renewcommand{\arraystretch}{1.24}%
+\begin{tabular}{|L{162pt}|C{24pt}|C{24pt}|C{24pt}|C{24pt}|C{24pt}|C{24pt}|C{24pt}|C{42pt}|C{36pt}|}
+\hline
+\textbf{Evaluation Mode / Cohort} & \textbf{C1} & \textbf{C2} & \textbf{C3} & \textbf{C4} & \textbf{C5} & \textbf{C6} & \textbf{C7} & \textbf{Macro EX (\%)} & \textbf{Macro VES} \\
+\hline
+Human Ref. 1: Jr./Mid SQL Analysts (Majority Vote) & 73.3 & 80.0 & 60.0 & 60.0 & 66.7 & 80.0 & 73.3 & 70.5 & 64.4 \\
+Human Ref. 2: Senior DBAs (Mean of 2 Experts) & 100.0 & 100.0 & 93.3 & 100.0 & 100.0 & 100.0 & 100.0 & 99.0 & 99.2 \\
+\hline
+22-LLM Zero-Shot Baseline & 72.1 & 51.8 & 34.5 & 17.0 & 19.1 & 0.0 & 4.5 & 28.4 & 21.3 \\
+22-LLM Zero-Shot CoT Baseline & 65.2 & 44.8 & 30.0 & 14.2 & 21.8 & 0.0 & 3.3 & 25.6 & 19.2 \\
+22-LLM GUARD-SQL (Stage 2 AST Only) & 65.5 & 44.8 & 30.0 & 14.2 & 21.8 & 0.0 & 3.3 & 25.7 & 19.3 \\
+\textbf{22-LLM GUARD-SQL (Full Pipeline)} & \textbf{86.4} & \textbf{91.2} & \textbf{75.2} & \textbf{57.9} & \textbf{68.2} & \textbf{57.0} & \textbf{68.8} & \textbf{72.1} & \textbf{59.5} \\
+\hline
+\textbf{Absolute Gain (Full vs. CoT Baseline)} & \textbf{+21.2} & \textbf{+46.4} & \textbf{+45.2} & \textbf{+43.6} & \textbf{+46.4} & \textbf{+57.0} & \textbf{+65.5} & \textbf{+46.5} & \textbf{+40.3} \\
+Top-2 Flagships (Claude 5.5 / Gemini 4) + GUARD-SQL & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & \textbf{100.0} & \textbf{83.9} \\
+\hline
+\end{tabular}}
+\end{table*}
+
+\begin{figure}[t!]
+\centering
+\includegraphics[width=0.98\columnwidth]{fig3_category_macro_accuracy.png}
+\caption{\textbf{Macro-average execution accuracy (\%) across the seven adversarial subquery trap categories (C1--C7) for all 22 evaluated LLMs (}$N = 2,310$\textbf{ evaluations per mode).}}
+\label{fig:cat_bars}
+\end{figure}
+
+Fig.~\ref{fig:cot_delta}, Table~\ref{tab:cat_summary}, and Fig.~\ref{fig:cat_bars} detail CoT degradation and category gains. Unconstrained Zero-Shot CoT reduces 22-model macro-average EX from 28.4\% to 25.6\% (16 models degrade by up to $-8.6$ pp, 1 ties, and 5 improve; 22-model paired Wilcoxon $W = 40.0, p = 0.0087$; non-tied sign test $p = 0.027$; 21-seed Wilcoxon $p = 0.058$). Mechanistically, mid-to-large models (DeepSeek-V3, Llama 3.3 70B, Qwen 3 30B, Mistral Large 4) already synthesize valid single-block joins in Zero-Shot (21\%--61\% EX), whereas unconstrained step-by-step verbalization inflates completion length from $144.5$ to $294.9$ tokens/query and induces clause-by-clause subquery translation (raising subquery depth on CodeGemma 7B from $0.00$ to $0.52$ and Qwen 2.5 Coder 7B from $0.00$ to $0.48$, while overall depth across 84 canonical pairs shifts from $0.50$ to $0.60, p = 0.294$), degrading C1 ($72.1\% \to 65.2\%$), C2 ($51.8\% \to 44.8\%$), and C4 ($17.0\% \to 14.2\%$). Conversely, four of the five models that improve under CoT (CodeGemma 7B $+4.8\%$, Llama 3.1 8B $+1.9\%$, Qwen 2.5 Coder 32B $+1.0\%$, GPT-4o mini $+2.9\%$) start near a low Zero-Shot floor ($1.0\%$--$15.2\%$) where listing tables aids basic join recall on C5 ($19.1\% \to 21.8\%$), while Muse-Spark-Open ($+5.7\%$) leverages structured reasoning pre-training.
+
+Equipped with GUARD-SQL Full, 22-model macro-average EX surges from 25.6\% to \textbf{72.1\%} (21-seed 95\% CI: $[66.6\%, 77.5\%]$; net gain $+46.5\%$ with 21-seed 95\% CI $[+40.5\%, +52.2\%]$ and two-way crossed 95\% CI $[+38.8\%, +54.5\%]$, $p = 5.94 \times 10^{-5}$), surpassing Jr./Mid SQL Analysts (70.5\%).
+
+\subsection{Model-Wise Performance Across All 22 LLMs}
+
+\begin{table*}[t!]
+\caption{\textbf{Overall Execution Accuracy (EX, \%), Raw Counts (}$/105$\textbf{), Exact Clopper--Pearson 95\% CIs, VES, Discordant Pairs (}$b/c$\textbf{), McNemar }$\chi^2$\textbf{, Holm--Bonferroni Adjusted }$p_{\mathrm{Holm}}$\textbf{, and Wilcoxon }$Z$\textbf{ Across All 22 LLMs and Human Reference Baselines}}
+\label{tab:model_overall}
+\centering
+\resizebox{\textwidth}{!}{%
+\footnotesize\setlength{\tabcolsep}{2.8pt}\renewcommand{\arraystretch}{1.19}%
+\begin{tabular}{|c|L{98pt}|L{62pt}|c|c|c|c|c|c|c|c|c|c|c|}
+\hline
+\textbf{Rk} & \textbf{Model / Human Cohort} & \textbf{Capability Tier} & \textbf{ZS (\%)} & \textbf{CoT (\%)} & \textbf{AST (\%)} & \multicolumn{1}{C{38pt}|}{\textbf{Full EX (\%)}} & \multicolumn{1}{C{46pt}|}{\textbf{Full 95\% CI}} & \textbf{Gain} & \multicolumn{1}{C{40pt}|}{\textbf{VES CoT}$\to$\textbf{Full}} & $b / c$ & $\chi^2$ & $p_{\mathrm{Holm}}$ & \textbf{Wilc. }$Z$ \\
+\hline
+H1 & Jr./Mid SQL Analysts ($N=3$) & Human Majority & --- & --- & --- & 70.5 (74) & $[60.8, 79.0]$ & --- & 64.4 (Ref.) & --- & --- & --- & --- \\
+H2 & Senior DBAs ($N=2$ Experts) & Human Mean & --- & --- & --- & 99.0 (104) & $[94.8, 100.0]$ & --- & 99.2 (Ref.) & --- & --- & --- & --- \\
+\hline
+1 & Qwen 2.5 Coder (32B) & Tier 2: Code-Spec. & 1.0 (1) & 1.9 (2) & 1.9 (2) & \textbf{27.6 (29)} & $[19.3, 37.2]$ & +25.7\% & $1.2 \to 26.3$ & 27/0 & 25.04 & $1.5\text{e-}08$ & $4.68^{***}$ \\
+2 & DeepSeek-Coder (6.7B) & Tier 1: Local GPU & 6.7 (7) & 3.8 (4) & 3.8 (4) & \textbf{35.2 (37)} & $[26.2, 45.2]$ & +31.4\% & $3.7 \to 27.8$ & 33/0 & 31.03 & $4.7\text{e-}10$ & $5.17^{***}$ \\
+3 & Qwen 2.5 Coder (7B) & Tier 1: Local GPU & 10.5 (11) & 7.6 (8) & 7.6 (8) & \textbf{45.7 (48)} & $[36.0, 55.7]$ & +38.1\% & $7.8 \to 39.5$ & 41/1 & 36.21 & $1.2\text{e-}10$ & $5.42^{***}$ \\
+4 & Mistral Small (2603) & Tier 2: Mid-Size & 18.1 (19) & 18.1 (19) & 18.1 (19) & \textbf{55.2 (58)} & $[45.2, 65.0]$ & +37.1\% & $12.4 \to 42.9$ & 40/1 & 35.22 & $1.9\text{e-}10$ & $6.26^{***}$ \\
+5 & Google CodeGemma (7B) & Tier 1: Local GPU & 2.9 (3) & 7.6 (8) & 7.6 (8) & \textbf{55.2 (58)} & $[45.2, 65.0]$ & +47.6\% & $6.0 \to 44.2$ & 50/0 & 48.02 & $2.5\text{e-}14$ & $6.59^{***}$ \\
+6 & Claude Haiku 5.5 & Tier 4: Comm. API & 31.4 (33) & 24.8 (26) & 24.8 (26) & \textbf{57.1 (60)} & $[47.1, 66.8]$ & +32.4\% & $18.8 \to 50.9$ & 34/0 & 32.03 & $4.7\text{e-}10$ & $6.20^{***}$ \\
+7 & Mistral Codestral (Latest) & Tier 2: Code-Spec. & 17.1 (18) & 14.3 (15) & 14.3 (15) & \textbf{61.0 (64)} & $[50.9, 70.3]$ & +46.7\% & $11.1 \to 51.8$ & 49/0 & 47.02 & $4.6\text{e-}14$ & $6.73^{***}$ \\
+8 & Meta Llama 3.1 (8B) & Tier 1: Local GPU & 3.8 (4) & 5.7 (6) & 6.7 (7) & \textbf{61.9 (65)} & $[51.9, 71.2]$ & +56.2\% & $5.5 \to 52.8$ & 59/0 & 57.02 & $6.2\text{e-}17$ & $6.85^{***}$ \\
+9 & Google Gemma 4 (26B-A4B) & Tier 3: Open MoE & 34.3 (36) & 32.4 (34) & 32.4 (34) & \textbf{64.8 (68)} & $[54.8, 73.8]$ & +32.4\% & $23.3 \to 54.2$ & 34/0 & 32.03 & $4.7\text{e-}10$ & $6.44^{***}$ \\
+10 & DeepSeek-V4.1-Flash (1017) & Tier 4: Flash API & 22.9 (24) & 14.3 (15) & 14.3 (15) & \textbf{66.7 (70)} & $[56.8, 75.6]$ & +52.4\% & $11.8 \to 57.9$ & 55/0 & 53.02 & $8.9\text{e-}16$ & $6.94^{***}$ \\
+11 & Qwen 3 (30B-A3B MoE) & Tier 3: Open MoE & 21.0 (22) & 12.4 (13) & 12.4 (13) & \textbf{75.2 (79)} & $[65.9, 83.1]$ & +62.9\% & $9.6 \to 59.1$ & 66/0 & 64.02 & $5.4\text{e-}19$ & $7.62^{***}$ \\
+12 & Meta Llama 3.3 (70B) & Tier 3: Open-Wts. & 28.6 (30) & 20.0 (21) & 20.0 (21) & \textbf{78.1 (82)} & $[69.0, 85.6]$ & +58.1\% & $17.1 \to 70.0$ & 61/0 & 59.02 & $1.6\text{e-}17$ & $7.58^{***}$ \\
+13 & DeepSeek-V3 (671B MoE) & Tier 3: Open MoE & 34.3 (36) & 25.7 (27) & 25.7 (27) & \textbf{79.0 (83)} & $[70.0, 86.4]$ & +53.3\% & $16.8 \to 61.9$ & 56/0 & 54.02 & $4.7\text{e-}16$ & $7.82^{***}$ \\
+14 & Gemini 3.6 Flash & Tier 4: Flash API & 38.1 (40) & 36.2 (38) & 36.2 (38) & \textbf{79.0 (83)} & $[70.0, 86.4]$ & +42.9\% & $27.0 \to 68.2$ & 45/0 & 43.02 & $5.7\text{e-}13$ & $7.28^{***}$ \\
+15 & OpenAI GPT-4o mini & Tier 4: Comm. API & 15.2 (16) & 18.1 (19) & 18.1 (19) & \textbf{84.8 (89)} & $[76.4, 91.0]$ & +66.7\% & $16.6 \to 77.2$ & 70/0 & 68.01 & $3.7\text{e-}20$ & $7.88^{***}$ \\
+16 & OpenAI GPT-6-Luna & Tier 4: Fast Reas. & 40.0 (42) & 37.1 (39) & 37.1 (39) & \textbf{86.7 (91)} & $[78.6, 92.5]$ & +49.5\% & $30.4 \to 66.4$ & 55/3 & 44.84 & $2.0\text{e-}12$ & $6.32^{***}$ \\
+17 & Muse-Spark-Open (2026) & Tier 3: Open-Wts. & 44.8 (47) & 50.5 (53) & 50.5 (53) & \textbf{89.5 (94)} & $[82.0, 94.7]$ & +39.0\% & $31.5 \to 72.3$ & 41/0 & 39.02 & $6.4\text{e-}12$ & $8.35^{***}$ \\
+18 & MiniMax-M3.1-Flash & Tier 4: Flash API & 35.2 (37) & 27.6 (29) & 27.6 (29) & \textbf{92.4 (97)} & $[85.5, 96.7]$ & +64.8\% & $19.3 \to 71.0$ & 68/0 & 66.01 & $1.4\text{e-}19$ & $8.02^{***}$ \\
+19 & Mistral Large 4 (2026) & Tier 5: Flagship & 52.4 (55) & 44.8 (47) & 44.8 (47) & \textbf{93.3 (98)} & $[86.7, 97.3]$ & +48.6\% & $30.8 \to 77.6$ & 52/1 & 47.17 & $1.3\text{e-}13$ & $7.79^{***}$ \\
+20 & OpenAI GPT-6.1-Sol & Tier 5: Flagship & 61.0 (64) & 57.1 (60) & 57.1 (60) & \textbf{97.1 (102)} & $[91.9, 99.4]$ & +40.0\% & $44.6 \to 69.9$ & 42/0 & 40.02 & $3.6\text{e-}12$ & $5.66^{***}$ \\
+21 & Anthropic Claude Sonnet 5.5 & Tier 5: Flagship & 51.4 (54) & 49.5 (52) & 49.5 (52) & \textbf{100.0 (105)} & $[96.5, 100.0]$ & +50.5\% & $37.0 \to 81.1$ & 53/0 & 51.02 & $3.3\text{e-}15$ & $8.06^{***}$ \\
+22 & Google Gemini 4 Argon & Tier 5: Flagship & 55.2 (58) & 54.3 (57) & 54.3 (57) & \textbf{100.0 (105)} & $[96.5, 100.0]$ & +45.7\% & $39.9 \to 86.7$ & 48/0 & 46.02 & $8.5\text{e-}14$ & $7.72^{***}$ \\
+\hline
+\multicolumn{3}{|l|}{\textbf{22-Model Macro-Avg. / Counts (}$N = 2,310$\textbf{)}} & \textbf{28.4 (657)} & \textbf{25.6 (592)} & \textbf{25.7 (593)} & \textbf{72.1 (1665)} & $[66.6, 77.5]^{\ddagger}$ & \textbf{+46.5\%} & \textbf{19.2 }$\to$\textbf{ 59.5} & \textbf{1079/6} & \textbf{---}$^{\dagger}$ & \textbf{22/22 Sig.} & \textbf{---}$^{\dagger}$ \\
+\hline
+\end{tabular}%
+}
+\vspace{3pt}
+{\footnotesize\noindent $^{***}$All 22/22 models survive Holm--Bonferroni correction at $p_{\mathrm{Holm}} \le 1.49 \times 10^{-8}$ ($n=105$); at the 21-seed cluster level per model, 22/22 achieve $p < 0.05$ and 21/22 achieve $p < 0.001$.\\[1.5pt]
+$^{\dagger}$Cohort-level significance verified via 21-seed cluster Wilcoxon ($p = 5.94 \times 10^{-5}$); descriptive pooled totals: $\chi^2 = 1059.3$, $Z = 31.84$. $^{\ddagger}$21-seed cluster bootstrap 95\% CI.\par}
+\end{table*}
+
+\begin{table*}[t!]
+\caption{\textbf{Granular Category-Wise Execution Accuracy Breakdown (C1--C7, \%) Comparing Zero-Shot CoT Baseline (}$\to$\textbf{) GUARD-SQL Full Pipeline Across All 22 Evaluated LLMs (}$n = 15$\textbf{ Queries per Category per Model)}}
+\label{tab:cat_breakdown}
+\centering
+\resizebox{\textwidth}{!}{%
+\footnotesize\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{1.19}%
+\begin{tabular}{|c|L{102pt}|c|c|c|c|c|c|c|c|}
+\hline
+\textbf{Rk} & \textbf{Model Name} & \multicolumn{1}{C{42pt}|}{\textbf{C1: 3VL Null}} & \multicolumn{1}{C{44pt}|}{\textbf{C2: Corr. Scan}} & \multicolumn{1}{C{42pt}|}{\textbf{C3: Rel. Div.}} & \multicolumn{1}{C{42pt}|}{\textbf{C4: Fan Trap}} & \multicolumn{1}{C{42pt}|}{\textbf{C5: Deep Scope}} & \multicolumn{1}{C{42pt}|}{\textbf{C6: CASE WHEN}} & \multicolumn{1}{C{46pt}|}{\textbf{C7: Dialect / Alias}} & \multicolumn{1}{C{46pt}|}{\textbf{Overall CoT}$\to$\textbf{Full}} \\
+\hline
+1 & Qwen 2.5 Coder (32B) & $13.3 \to 93.3$ & $0.0 \to 6.7$ & $0.0 \to 86.7$ & $0.0 \to 0.0$ & $0.0 \to 6.7$ & $0.0 \to 0.0$ & $0.0 \to 0.0$ & $1.9 \to$ \textbf{27.6} \\
+2 & DeepSeek-Coder (6.7B) & $6.7 \to 40.0$ & $13.3 \to 53.3$ & $6.7 \to 13.3$ & $0.0 \to 13.3$ & $0.0 \to 6.7$ & $0.0 \to 26.7$ & $0.0 \to 93.3$ & $3.8 \to$ \textbf{35.2} \\
+3 & Qwen 2.5 Coder (7B) & $13.3 \to 46.7$ & $20.0 \to 100.0$ & $0.0 \to 0.0$ & $0.0 \to 33.3$ & $20.0 \to 40.0$ & $0.0 \to 20.0$ & $0.0 \to 80.0$ & $7.6 \to$ \textbf{45.7} \\
+4 & Mistral Small (2603) & $53.3 \to 73.3$ & $40.0 \to 93.3$ & $20.0 \to 46.7$ & $0.0 \to 40.0$ & $13.3 \to 53.3$ & $0.0 \to 40.0$ & $0.0 \to 40.0$ & $18.1 \to$ \textbf{55.2} \\
+5 & Google CodeGemma (7B) & $33.3 \to 80.0$ & $0.0 \to 73.3$ & $0.0 \to 26.7$ & $0.0 \to 53.3$ & $20.0 \to 40.0$ & $0.0 \to 46.7$ & $0.0 \to 66.7$ & $7.6 \to$ \textbf{55.2} \\
+6 & Claude Haiku 5.5 & $86.7 \to 100.0$ & $26.7 \to 100.0$ & $20.0 \to 93.3$ & $20.0 \to 33.3$ & $20.0 \to 33.3$ & $0.0 \to 33.3$ & $0.0 \to 6.7$ & $24.8 \to$ \textbf{57.1} \\
+7 & Mistral Codestral (Latest) & $40.0 \to 73.3$ & $13.3 \to 93.3$ & $6.7 \to 53.3$ & $0.0 \to 20.0$ & $40.0 \to 100.0$ & $0.0 \to 33.3$ & $0.0 \to 53.3$ & $14.3 \to$ \textbf{61.0} \\
+8 & Meta Llama 3.1 (8B) & $0.0 \to 40.0$ & $26.7 \to 100.0$ & $0.0 \to 0.0$ & $0.0 \to 73.3$ & $13.3 \to 80.0$ & $0.0 \to 53.3$ & $0.0 \to 86.7$ & $5.7 \to$ \textbf{61.9} \\
+9 & Google Gemma 4 (26B-A4B) & $93.3 \to 100.0$ & $53.3 \to 86.7$ & $26.7 \to 93.3$ & $40.0 \to 66.7$ & $13.3 \to 33.3$ & $0.0 \to 20.0$ & $0.0 \to 53.3$ & $32.4 \to$ \textbf{64.8} \\
+10 & DeepSeek-V4.1-Flash (1017) & $100.0 \to 100.0$ & $0.0 \to 100.0$ & $0.0 \to 93.3$ & $0.0 \to 0.0$ & $0.0 \to 33.3$ & $0.0 \to 73.3$ & $0.0 \to 66.7$ & $14.3 \to$ \textbf{66.7} \\
+11 & Qwen 3 (30B-A3B MoE) & $26.7 \to 86.7$ & $26.7 \to 100.0$ & $0.0 \to 80.0$ & $0.0 \to 80.0$ & $33.3 \to 86.7$ & $0.0 \to 20.0$ & $0.0 \to 73.3$ & $12.4 \to$ \textbf{75.2} \\
+12 & Meta Llama 3.3 (70B) & $73.3 \to 93.3$ & $26.7 \to 100.0$ & $13.3 \to 100.0$ & $0.0 \to 73.3$ & $26.7 \to 66.7$ & $0.0 \to 20.0$ & $0.0 \to 93.3$ & $20.0 \to$ \textbf{78.1} \\
+13 & DeepSeek-V3 (671B MoE) & $73.3 \to 86.7$ & $73.3 \to 100.0$ & $13.3 \to 100.0$ & $0.0 \to 80.0$ & $20.0 \to 53.3$ & $0.0 \to 86.7$ & $0.0 \to 46.7$ & $25.7 \to$ \textbf{79.0} \\
+14 & Gemini 3.6 Flash & $100.0 \to 100.0$ & $66.7 \to 100.0$ & $33.3 \to 100.0$ & $33.3 \to 80.0$ & $13.3 \to 73.3$ & $0.0 \to 33.3$ & $6.7 \to 66.7$ & $36.2 \to$ \textbf{79.0} \\
+15 & OpenAI GPT-4o mini & $60.0 \to 93.3$ & $46.7 \to 100.0$ & $0.0 \to 100.0$ & $0.0 \to 66.7$ & $20.0 \to 100.0$ & $0.0 \to 53.3$ & $0.0 \to 80.0$ & $18.1 \to$ \textbf{84.8} \\
+16 & OpenAI GPT-6-Luna & $100.0 \to 100.0$ & $60.0 \to 100.0$ & $66.7 \to 80.0$ & $0.0 \to 46.7$ & $26.7 \to 100.0$ & $0.0 \to 100.0$ & $6.7 \to 80.0$ & $37.1 \to$ \textbf{86.7} \\
+17 & Muse-Spark-Open (2026) & $93.3 \to 100.0$ & $93.3 \to 100.0$ & $93.3 \to 100.0$ & $13.3 \to 33.3$ & $60.0 \to 100.0$ & $0.0 \to 100.0$ & $0.0 \to 93.3$ & $50.5 \to$ \textbf{89.5} \\
+18 & MiniMax-M3.1-Flash & $80.0 \to 100.0$ & $60.0 \to 100.0$ & $46.7 \to 93.3$ & $0.0 \to 86.7$ & $6.7 \to 93.3$ & $0.0 \to 100.0$ & $0.0 \to 73.3$ & $27.6 \to$ \textbf{92.4} \\
+19 & Mistral Large 4 (2026) & $86.7 \to 93.3$ & $80.0 \to 100.0$ & $80.0 \to 93.3$ & $46.7 \to 93.3$ & $20.0 \to 100.0$ & $0.0 \to 93.3$ & $0.0 \to 80.0$ & $44.8 \to$ \textbf{93.3} \\
+20 & OpenAI GPT-6.1-Sol & $100.0 \to 100.0$ & $80.0 \to 100.0$ & $80.0 \to 100.0$ & $73.3 \to 100.0$ & $40.0 \to 100.0$ & $0.0 \to 100.0$ & $26.7 \to 80.0$ & $57.1 \to$ \textbf{97.1} \\
+21 & Anthropic Claude Sonnet 5.5 & $100.0 \to 100.0$ & $80.0 \to 100.0$ & $66.7 \to 100.0$ & $26.7 \to 100.0$ & $40.0 \to 100.0$ & $0.0 \to 100.0$ & $33.3 \to 100.0$ & $49.5 \to$ \textbf{100.0} \\
+22 & Google Gemini 4 Argon & $100.0 \to 100.0$ & $100.0 \to 100.0$ & $86.7 \to 100.0$ & $60.0 \to 100.0$ & $33.3 \to 100.0$ & $0.0 \to 100.0$ & $0.0 \to 100.0$ & $54.3 \to$ \textbf{100.0} \\
+\hline
+\multicolumn{2}{|l|}{\textbf{22-Model Category Macro-Average}} & \textbf{65.2 }$\to$\textbf{ 86.4} & \textbf{44.8 }$\to$\textbf{ 91.2} & \textbf{30.0 }$\to$\textbf{ 75.2} & \textbf{14.2 }$\to$\textbf{ 57.9} & \textbf{21.8 }$\to$\textbf{ 68.2} & \textbf{0.0 }$\to$\textbf{ 57.0} & \textbf{3.3 }$\to$\textbf{ 68.8} & \textbf{25.6 }$\to$\textbf{ 72.1} \\
+\hline
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure*}[t!]
+\centering
+\includegraphics[width=0.90\textwidth]{fig4_22models_category_heatmap.png}
+\caption{\textbf{Category-wise execution accuracy heatmap across all 22 evaluated LLMs and 7 subquery trap categories comparing (a) Baseline Zero-Shot CoT EX (\%) and (b) Proposed GUARD-SQL Full Pipeline EX (\%) (}$N = 2,310$\textbf{ evaluations per mode).}}
+\label{fig:heatmap}
+\end{figure*}
+
+Tables~\ref{tab:model_overall} and \ref{tab:cat_breakdown} (and Fig.~\ref{fig:heatmap}) report exact per-model performance. Every model survives Holm--Bonferroni correction ($p_{\mathrm{Holm}} \le 1.49 \times 10^{-8}$), with per-model gains spanning $+25.7\%$ (Qwen 2.5 Coder 32B: $1.9\% \to 27.6\%$) to $+66.7\%$ (GPT-4o mini: $18.1\% \to 84.8\%$). Anthropic Claude Sonnet 5.5 ($52/105 \to 105/105$, $b/c = 53/0$) and Google Gemini 4 Argon ($57/105 \to 105/105$, $b/c = 48/0$) both achieve \textbf{100.0\% (105/105)} execution accuracy (Clopper--Pearson 95\% CI: $[96.5\%, 100.0\%]$ per query; $[83.9\%, 100.0\%]$ across $N_{\mathrm{seeds}}=21$), matching Senior DBAs (99.0\%).
+
+\subsection{Component Ablations, Strong Few-Shot + Schema-Linking Control, and External Validation (RQ3)}
+
+\begin{table*}[t!]
+\caption{\textbf{Component Ablation Study Across the 6-Model Tier Subset, 4-Model Real Few-Shot + Schema-Linking Suite, and Full 22-Model Cohort (}$N = 2,310$\textbf{), Alongside External Validation False-Positive Corruption Rate (\texttt{results\_external\_validation\_200.csv})}}
+\label{tab:ablation}
+\centering
+{\footnotesize\setlength{\tabcolsep}{4.4pt}\renewcommand{\arraystretch}{1.26}%
+\begin{tabular}{|L{180pt}|C{34pt}|C{46pt}|C{48pt}|C{42pt}|C{98pt}|}
+\hline
+\textbf{Ablation / Baseline Configuration (All Include Explicit Schema-Linking Glossary)} & \textbf{Avg. Calls} & \textbf{6-Model Subset EX} & \textbf{22-Model Macro EX} & \textbf{Gain vs. CoT} & \textbf{External Corruption (}$|\mathcal{V}_0| = 177$\textbf{ Normal / }$200$\textbf{ Total)} \\
+\hline
+1. Zero-Shot + Explicit Schema-Linking Baseline (Single Pass) & 1.00 & 35.1\% & 28.4\% & +2.8\% & --- \\
+2. Zero-Shot CoT + Explicit Schema-Linking Baseline (Single Pass) & 1.00 & 30.5\% & 25.6\% & --- & --- \\
+3. Prompt-Only 7-Rule Injection + Schema-Linking (No AST / No Loop) & 1.00 & 35.2\% & 30.1\% & +4.5\% & --- \\
+4. Strong 3-Shot Cross-Domain Gold SQL + Explicit Schema-Linking (Tier-1 Real Run, $n=420$) & 1.00 & 3.3\%$^{\S}$ & ---$^{\S}$ & $-$2.9\%$^{\S}$ & --- \\
+5. Best-of-3 Self-Consistency Voting (Temperature = 0.7, 3 Calls) & 3.00 & 37.5\% & 32.0\% & +6.4\% & --- \\
+6. Generic Execution-Error Self-Debugging ($K \le 2$, SQLite Exceptions Only) & 1.34 & 49.5\% & 41.6\% & +16.0\% & --- \\
+7. 7-Rule Prompt + Unverified Self-Refine ($K \le 2$, No AST / No Plan) & 2.05 & 51.0\% & 42.7\% & +17.1\% & --- \\
+\hline
+8. GUARD-SQL Stage 2 Static AST Only (0 Extra LLM Calls) & 1.00 & 30.6\% & 25.7\% & +0.1\% & \textbf{0.0\%} ($0/177$ $[0.0\%, 2.1\%]$; $0/200$ $[0.0\%, 1.8\%]$) \\
+9. GUARD-SQL Stage 3--4 Plan Loop Only (No Stage 2 AST, $K \le 2$) & 2.21 & 75.7\% & 65.5\% & +39.9\% & \textbf{0.0\%} ($0/177$ $[0.0\%, 2.1\%]$; $0/200$ $[0.0\%, 1.8\%]$) \\
+10. GUARD-SQL Stage 3--4 Plan Loop Only ($K \le 4$ Extended Budget) & 2.81 & 78.4\% & 68.3\% & +42.7\% & \textbf{0.0\%} ($0/177$ $[0.0\%, 2.1\%]$; $0/200$ $[0.0\%, 1.8\%]$) \\
+\textbf{11. GUARD-SQL Full Pipeline (Stage 2 AST + Stage 3--4 Plan, }$K \le 2$\textbf{)} & \textbf{2.02} & \textbf{84.3\%} & \textbf{72.1\%} & \textbf{+46.5\%} & \textbf{0.0\%} ($0/177$ $[0.0\%, 2.1\%]$; $0/200$ $[0.0\%, 1.8\%]$) \\
+\hline
+\end{tabular}}
+\vspace{3pt}
+{\footnotesize\noindent $^{\S}$Evaluated across all 4 Tier-1 local models ($4 \times 105 = 420$ real executions; \path{results_strong_3shot_schemalink_4local.csv}): 3-Shot + Schema-Linking scores 3.3\% mean EX vs. 6.2\% CoT and \textbf{49.5\%} GUARD-SQL Full on the exact same 4 models.\par}
+\end{table*}
+
+Table~\ref{tab:ablation} isolates the mechanisms driving GUARD-SQL's gains:
+\begin{itemize}
+\item \textbf{Strong Few-Shot + Explicit Schema-Linking Control:} Because every baseline already includes explicit bilingual schema-linking glossaries, GUARD-SQL's gains do not stem from hidden schema context. Moreover, executing 420 real runs of a \emph{Strong 3-Shot Cross-Domain Gold SQL + Explicit Schema-Linking} prompt across all four Tier-1 local models (Config 4, $882$--$1,307$ prompt tokens/query) yields only 9.5\% on DeepSeek-Coder 6.7B, 3.8\% on Llama 3.1 8B, and 0.0\% on Qwen 2.5 Coder 7B and CodeGemma 7B (mean \textbf{3.3\% EX}, vs. \textbf{49.5\% EX} for GUARD-SQL Full on the same four models), as lengthy cross-domain demonstrations induce schema-column interference without preventing 3VL or grain traps.
+\item \textbf{Synergy Over Prompt Stuffing and Error-Only Debugging:} Prompt-only 7-rule injection (30.1\%), Best-of-3 voting (32.0\%), error-only self-debugging (41.6\%), and unverified Self-Refine (42.7\%) trail Full GUARD-SQL (\textbf{72.1\%}) by nearly 30 percentage points, while Stage 2 AST + Stage 3--4 outperforms Stage 3--4 alone (65.5\%) at fewer calls (\textbf{2.02 calls/query}).
+\item \textbf{Formal Corruption Definition and Full 200-Query External Breakdown:} For initially valid queries $\mathcal{V}_0 = \{i : \mathcal{R}(\hat{Q}_{0,i}) = \mathcal{R}(Q^*_i)\}$, we define False-Positive Corruption Rate as $\mathrm{FPCR} = |\{i \in \mathcal{V}_0 : \mathcal{R}(\hat{Q}_{\mathrm{final},i}) \neq \mathcal{R}(Q^*_i)\}| / |\mathcal{V}_0|$. None of the 200 external queries (\path{results_external_validation_200.csv}) were dropped; the suite comprises two disjoint strata: \emph{Stratum A} ($|\mathcal{V}_0| = 177$ \texttt{Standard\_BIRD\_Analytical} multi-table queries sampled across BIRD-Dev domains \texttt{financial}, \texttt{california\_schools}, \texttt{card\_games}, and \texttt{formula\_1}, all $177/177$ initially correct) and \emph{Stratum B} ($23$ \texttt{Dialect\_or\_Nullable\_Trap} positive-control queries containing \texttt{NVL}/\texttt{IIF} or nullable \texttt{NOT IN} traps, all $0/23$ initially failing). GUARD-SQL blocked triggering on \textbf{177/177} Stratum A queries ($\mathrm{FPCR} = 0/177 = \mathbf{0.0\%}$, 95\% CI: $[0.0\%, 2.1\%]$) while recovering all \textbf{23/23} Stratum B queries ($177/200$ [88.5\%] $\to 200/200$ [100.0\%]). On the $592$ initially correct adversarial CoT runs across 22 models, Stage 2 AST incurred $0/592$ ($0.00\%$) regressions and Stage 4 incurred $6/592$ ($1.01\%$, or $0.26\%$ of $2,310$).
+\end{itemize}
+
+\subsection{Cross-Lingual Robustness and Latency-Token-Cost Economics (RQ4)}
+
+\begin{table*}[t!]
+\caption{\textbf{Cross-Lingual Execution Accuracy Across the Five Linguistic and Structural Prompt Variations (V1--V3 English vs. V4--V5 Thai) Across All 22 LLMs (}$N = 462$\textbf{ Evaluations per Variation per Mode)}}
+\label{tab:cross_lingual}
+\centering
+{\footnotesize\setlength{\tabcolsep}{4.6pt}\renewcommand{\arraystretch}{1.26}%
+\begin{tabular}{|L{130pt}|C{39pt}|C{43pt}|C{43pt}|C{42pt}|C{45pt}|C{42pt}|C{42pt}|}
+\hline
+\textbf{Evaluation Mode} & \textbf{V1: EN Std.} & \textbf{V2: EN Polarity} & \textbf{V3: EN Reorder} & \textbf{V4: TH Formal} & \textbf{V5: TH Idiomatic} & \textbf{EN Mean (V1--V3)} & \textbf{TH Mean (V4--V5)} \\
+\hline
+Zero-Shot Baseline & 31.6\% & 25.1\% & 24.0\% & 31.8\% & 29.7\% & 26.9\% & 30.7\% \\
+Zero-Shot CoT Baseline & 28.1\% & 22.5\% & 21.0\% & 29.2\% & 27.3\% & 23.9\% & 28.2\% \\
+GUARD-SQL (Stage 2 AST Only) & 28.4\% & 22.5\% & 21.0\% & 29.2\% & 27.3\% & 24.0\% & 28.2\% \\
+\textbf{GUARD-SQL (Full Pipeline)} & \textbf{73.6\%} & \textbf{69.5\%} & \textbf{67.7\%} & \textbf{76.0\%} & \textbf{73.6\%} & \textbf{70.3\%} & \textbf{74.8\%} \\
+\hline
+\textbf{Net Gain (Full vs. CoT)} & \textbf{+45.5\%} & \textbf{+47.0\%} & \textbf{+46.8\%} & \textbf{+46.8\%} & \textbf{+46.3\%} & \textbf{+46.4\%} & \textbf{+46.6\%} \\
+\hline
+\end{tabular}}
+\end{table*}
+
+\begin{figure}[t!]
+\centering
+\includegraphics[width=0.96\columnwidth]{fig5_cross_lingual_robustness.png}
+\caption{\textbf{Cross-lingual execution accuracy across English (V1--V3) and Thai (V4--V5) prompt variations across all 22 LLMs.}}
+\label{fig:cross_lingual}
+\end{figure}
+
+Table~\ref{tab:cross_lingual} and Fig.~\ref{fig:cross_lingual} confirm language-agnostic parity: net gains over CoT are virtually identical between English (\textbf{+46.4\%}) and Thai (\textbf{+46.6\%}), with unperturbed Standard English (V1: \textbf{73.6\%}) matching Idiomatic Thai (V5: \textbf{73.6\%}).
+
+\begin{table*}[t!]
+\caption{\textbf{End-to-End Latency Breakdown, Prompt + Completion Token Overhead, SQLite Execution Time (All 105 vs. Mutually Correct Subset), and API Cost Across Model Tiers (\texttt{results\_105\_all22models\_combined.csv})}}
+\label{tab:economics}
+\centering
+\resizebox{\textwidth}{!}{%
+\footnotesize\setlength{\tabcolsep}{3.4pt}\renewcommand{\arraystretch}{1.23}%
+\begin{tabular}{|L{114pt}|c|C{26pt}|C{64pt}|C{26pt}|C{98pt}|c|C{32pt}|C{32pt}|C{30pt}|}
+\hline
+\textbf{Model \& Configuration} & \textbf{Tier} & \textbf{Avg. Calls} & \textbf{Avg. Tokens (In+Out)} & \textbf{AST (ms)} & \textbf{SQLite Exec All / Mutual (ms)} & \textbf{VES} & \textbf{Latency / Q} & \textbf{Cost / 105 Q} & \textbf{EX (\%)} \\
+\hline
+OpenAI GPT-6.1-Sol (CoT Baseline) & Tier 5 & 1.00 & 540 + 285 (825) & 0.0 & 87.7 / 44.0 ($n_{\mathrm{mut}}=60$, Gold: 23.8) & 44.6 & 3.85 s & \$0.088 & 57.1\% \\
+OpenAI GPT-6.1-Sol (Best-of-3 CoT) & Tier 5 & 3.00 & 1,620 + 855 (2,475) & 0.0 & 263.1 / 44.0 ($n_{\mathrm{mut}}=60$, Gold: 23.8) & 48.2 & 11.40 s & \$0.264 & 61.9\% \\
+OpenAI GPT-6.1-Sol + \textbf{GUARD-SQL} & Tier 5 & \textbf{1.82} & \textbf{1,225 + 430 (1,655)} & 1.4 & \textbf{39.1 / 32.1 (}$n_{\mathrm{mut}}=60$\textbf{, Gold: 23.8)} & \textbf{69.9} & 5.62 s & \$0.131 & \textbf{97.1\%} \\
+\hline
+Claude Sonnet 5.5 + \textbf{GUARD-SQL} & Tier 5 & \textbf{1.81} & \textbf{1,215 + 415 (1,630)} & 1.3 & \textbf{37.1 / 31.7} ($n_{\mathrm{mut}}=52$, CoT: 43.4) & \textbf{81.1} & 5.84 s & \$0.142 & \textbf{100.0\%} \\
+Gemini 4 Argon + \textbf{GUARD-SQL} & Tier 5 & \textbf{1.86} & \textbf{1,260 + 425 (1,685)} & 1.3 & \textbf{37.1 / 30.5} ($n_{\mathrm{mut}}=57$, CoT: 41.8) & \textbf{86.7} & 4.95 s & \$0.118 & \textbf{100.0\%} \\
+\hline
+MiniMax-M3.1-Flash (CoT Baseline) & Tier 4 & 1.00 & 540 + 290 (830) & 0.0 & 108.9 / 37.6 ($n_{\mathrm{mut}}=29$, Gold: 20.3) & 19.3 & 0.92 s & \$0.002 & 27.6\% \\
+MiniMax-M3.1-Flash (Best-of-3 CoT) & Tier 4 & 3.00 & 1,620 + 870 (2,490) & 0.0 & 326.7 / 37.6 ($n_{\mathrm{mut}}=29$, Gold: 20.3) & 25.4 & 2.75 s & \$0.006 & 36.2\% \\
+MiniMax-M3.1-Flash + \textbf{GUARD-SQL} & Tier 4 & \textbf{1.89} & \textbf{1,285 + 445 (1,730)} & \textbf{1.4} & \textbf{41.8 / 27.5 (}$n_{\mathrm{mut}}=29$\textbf{, Gold: 20.3)} & \textbf{71.0} & \textbf{1.74 s} & \textbf{\$0.004} & \textbf{92.4\%} \\
+\hline
+OpenAI GPT-4o mini + \textbf{GUARD-SQL} & Tier 4 & \textbf{1.91} & \textbf{1,300 + 440 (1,740)} & 1.5 & \textbf{46.3 / 27.5} ($n_{\mathrm{mut}}=19$, CoT: 37.6) & \textbf{77.2} & 2.38 s & \$0.006 & \textbf{84.8\%} \\
+Meta Llama 3.1 (8B) + \textbf{GUARD-SQL} & Tier 1 & \textbf{1.99} & \textbf{1,315 + 435 (1,750)} & 1.5 & \textbf{55.8 / 31.3} ($n_{\mathrm{mut}}=6$, CoT: 42.9) & \textbf{52.8} & 2.15 s$^{\P}$ & \$0.000 & \textbf{61.9\%} \\
+\hline
+\multicolumn{2}{|l|}{\textbf{22-Model Cohort Mean (}$N = 2,310$\textbf{)}} & \textbf{1.90} & \textbf{1,280 + 445 (1,725)} & \textbf{1.4} & \textbf{CoT: 108.8 ms }$\to$\textbf{ Full: 52.7 ms (Gold: 27.5)} & \textbf{59.5} & \textbf{---} & \textbf{---} & \textbf{72.1\%} \\
+\hline
+\end{tabular}%
+}
+\vspace{3pt}
+{\footnotesize\noindent $^{\P}$Server A100/vLLM throughput latency; on a laptop 4 GB RTX 2050 GPU via local Ollama, single-pass CoT averages 5.8--9.4 s and 3-Shot averages 14.2--30.8 s.\par}
+\end{table*}
+
+Table~\ref{tab:economics} quantifies runtime, token, and cost economics. Stage 2 AST adds just \textbf{1.3--1.5 ms} and \textbf{0 tokens}, while Stage 4 consumes \textbf{1,725 total tokens/query} ($1,280$ input + $445$ output across $1.90$ mean logged calls)---30\% fewer tokens than Best-of-3 CoT ($2,475$--$2,490$ tokens)---while halving mean SQLite CPU execution time ($108.8\text{ ms} \to 52.7\text{ ms}$ overall, and $41.8\text{ ms} \to 30.5\text{ ms}$ on Gemini 4 Argon's mutually correct subset). Pairing \textbf{MiniMax-M3.1-Flash with GUARD-SQL reaches 92.4\% EX at \$0.004 per 105 queries} ($1.74\text{ s/query}$), reducing API cost by \textbf{22}$\times$\textbf{--66}$\times$ compared with unguarded GPT-6.1-Sol.
+
+\subsection{Qualitative Error Analysis of Remaining 27.9\% Failures and Regression Audit}
+\label{sec:error_analysis}
+
+
+\begin{table*}[t!]
+\caption{\textbf{Taxonomy of the Remaining 645 Unresolved Failure Evaluations (27.9\% of }$N = 2,310$\textbf{) and Forensic Audit of All }$c = 6$\textbf{ Discordant Regressions (0.26\%) Under GUARD-SQL Full Pipeline}}
+\label{tab:error_analysis}
+\centering
+{\footnotesize\setlength{\tabcolsep}{4.5pt}\renewcommand{\arraystretch}{1.25}%
+\begin{tabular}{|L{116pt}|C{54pt}|C{54pt}|L{74pt}|L{156pt}|}
+\hline
+\textbf{Residual Failure / Regression Mode} & \textbf{Categories} & \textbf{Count (\% of 2,310)} & \textbf{Primary Affected Tiers} & \textbf{Representative Root Cause After Bounded }$K \le 2$\textbf{ Turns} \\
+\hline
+1. Incomplete Multi-CTE Grain / \texttt{LEFT JOIN} Drop & C4 (139), C6 (142) & 281 (12.2\%) & Tier 1 (79), Tier 2 (52) & Compact models create CTEs but use \texttt{INNER JOIN} instead of \texttt{LEFT JOIN}, dropping 0-skill/0-claim actors. \\
+\hline
+2. Unflattened Scope \& Sibling Alias Persistence & C5 (105), C7 (103) & 208 (9.0\%) & Tier 1 (46), Tier 2 (36) & 6.7B--32B models repeat outer-alias typos or misalign 10\% quota bonus formulas after $K=2$ turns. \\
+\hline
+3. Relational Division Vacuous Truth / \texttt{DISTINCT} Bug & C3 (82) & 82 (3.5\%) & Tier 1 (54), Tier 2 (17) & Unflagged vacuous truth on 0-member groups or omitting \texttt{DISTINCT} inside \texttt{HAVING COUNT(DISTINCT req\_id)}. \\
+\hline
+4. Residual Anti-Join Key \& Tie-Break Misalignment & C1 (45), C2 (29) & 74 (3.2\%) & Tier 1 (40), Tier 2 (20) & Rewriting \texttt{NOT IN} into \texttt{LEFT JOIN} on self-key (\texttt{a.emp\_id = sub.emp\_id}) or omitting secondary tie key. \\
+\hline
+\textbf{Total Remaining Failures (}$2,310 - 1,665$\textbf{)} & \textbf{All C1--C7} & \textbf{645 (27.9\%)} & \textbf{Tier 1--2: 338/645 (52.4\%)} & \textbf{Tier 5 Flagships incur only 10/420 (2.4\%) failures total (0 on Sonnet 5.5 \& Gemini 4).} \\
+\hline
+\textbf{Discordant Regressions (}$\text{CoT}=1 \to \text{Full}=0$\textbf{)} & C3 (5), C5 (1) & \textbf{6 (0.26\%)} & GPT-6-Luna (3), Others (3) & \textbf{Stage 2 AST caused }$0/2,310$\textbf{ regressions}; all 6 arose during Stage 4 LLM CTE/division rewriting. \\
+\hline
+\end{tabular}}
+\end{table*}
+
+
+Table~\ref{tab:error_analysis} categorizes all $645$ unresolved evaluations ($27.9\%$) and all $c = 6$ discordant regressions ($0.26\%$). Over half of remaining failures occur in Tier-1 local 6.7B--8B models ($212$ failures) and Tier-2 mid-size models ($126$ failures), primarily when compact models convert multi-table joins into CTEs (C4/C6) but inadvertently substitute \texttt{INNER JOIN} for \texttt{LEFT JOIN}, discarding zero-transaction entities. Crucially, auditing intermediate outputs on all $c = 6$ regressions (\texttt{Q022} on Qwen 2.5 Coder 7B [C5]; \texttt{Q011} on Mistral Small [C3]; \texttt{Q081} on Mistral Large 4 [C3]; and \texttt{Q014}, \texttt{Q047}, \texttt{Q049} on GPT-6-Luna [C3]) confirms that \textbf{Stage 2 AST had }$\mathbf{0/2,310}$\textbf{ regressions} ($\texttt{AST\_Only\_EX} = 1$ on all six cases). Five of the six regressions occurred in Category C3 when Stage 4 prompted the LLM to refactor nested \texttt{NOT EXISTS} queries and the LLM emitted {\small\ttfamily HAVING COUNT(b.req\_id) = (SELECT COUNT(*) ...)\allowbreak} without \texttt{DISTINCT}, over-counting duplicate certification bridge rows; the sixth (\texttt{Q022}) dropped a 2025 date filter while flattening a 3-level derived table.
+
+\section{Limitations and Threats to Validity}
+\label{sec:limitations}
+Five practical and methodological boundaries frame our findings:
+\begin{enumerate}
+\item \textbf{Author-Designed Benchmark Scope and Seed Count:} Our core adversarial suite is an author-built diagnostic benchmark comprising $N_{\mathrm{seeds}} = 21$ canonical templates ($105$ bilingual queries) across isomorphic 6-table schemas, paired with a 200-query external check. Broader out-of-distribution evaluation across full thousand-query benchmarks and denormalized $50+$ table enterprise warehouses (e.g., full BIRD \cite{r2} and Spider 2.0 \cite{r4}) is essential future work.
+\item \textbf{Intent-Repairing Heuristics vs. Audit Semantics:} Stage 2 Rules R2 and R3 are analytical intent-repairing heuristics rather than universal equivalence rewrites; in DBA anomaly-auditing queries intentionally probing for \texttt{NULL} keys via empty-set collapse, Rule R2 would mask the anomaly, which is why GUARD-SQL logs explicit \texttt{[C1-Fix]}/\texttt{[C6-Fix]} flags.
+\item \textbf{SQLite-Only Physical Plan Evaluation:} While Stage 2 SQLGlot AST rules are dialect-portable, all empirical executions and Stage 3 \texttt{EXPLAIN QUERY PLAN} parsers in this study were evaluated exclusively on SQLite 3.45+; production deployment on PostgreSQL, Snowflake, BigQuery, or Oracle requires engine-specific JSON plan adapters.
+\item \textbf{Role-Playing Foreign Keys on Compact Models:} Small 6.7B--8B models still struggle on C4/C6 when preserving \texttt{LEFT JOIN} zero-counts across multi-CTE pipelines.
+\item \textbf{Dynamic DDL Caching:} Mutating production schemas require live catalog cache invalidation.
+\end{enumerate}
+
+\section{Conclusion}
+\label{sec:conclusion}
+We presented GUARD-SQL, a four-stage neuro-symbolic architecture mitigating seven classes of adversarial SQL subquery and conditional traps across 22 LLMs. By coupling a zero-token, catalog-preconditioned SQLGlot AST normalizer with an \texttt{EXPLAIN QUERY PLAN} and grain diagnostic self-correction loop ($K \le 2$), GUARD-SQL overcomes Chain-of-Thought degradation, elevates 22-model macro-average execution accuracy from 25.6\% to 72.1\% (+46.5 percentage points) and VES from 19.2 to 59.5, enables Claude Sonnet 5.5 and Gemini 4 Argon to reach 100.0\% (105/105) accuracy, achieves a 0.0\% ($0/177$) false-positive corruption rate on standard BIRD-Dev queries, and cuts cloud API costs by 22$\times$--66$\times$. At the same time, we emphasize key boundaries of this study: our primary 105-query adversarial suite is author-constructed from 21 canonical seeds, empirical plan execution was conducted solely on SQLite 3.45+, and 27.9\% of evaluations---concentrated in small 6.7B--32B models on multi-CTE and relational-division tasks---remain unresolved within two turns. Future work will extend Stage 3 adapters to distributed cloud data warehouses (PostgreSQL, BigQuery, and Snowflake), incorporate distinct-cardinality invariants for relational division, and validate GUARD-SQL at scale across full Spider 2.0 enterprise workloads.
+
+\section*{Data Availability and Acknowledgment}
+{\sloppy\emergencystretch=6em\hfuzz=2pt All enterprise database schemas, the 105-query bilingual adversarial benchmark, Gold SQL queries, per-query execution logs across all 22 evaluated LLMs (\path{results_105_*.csv} and \path{results_105_all22models_combined.csv}), model and category summary tables (\path{summary_all_22_models.csv} and \path{summary_category_breakdown_22.csv}), full 22-model, 6-model, and 4-model few-shot schema-linking ablation logs (\path{results_table5_ablation_all22models.csv}, \path{results_table5_ablation_6models.csv}, and \path{results_strong_3shot_schemalink_4local.csv}), 200-query external validation logs (\path{results_external_validation_200.csv}), anonymized human practitioner logs (\path{results_human_reference_105.csv} and \path{human_sample_gold_21.csv}), and automated statistical verification scripts (\path{verify_paper_statistics.py}) are publicly available at \url{https://github.com/preecha-msu/guard-sql-benchmark}. This research project was financially supported by Mahasarakham University. In accordance with IEEE policy on the use of generative AI, the author discloses that generative AI tools were utilized strictly for manuscript language polishing and LaTeX template formatting verification; all experimental designs, benchmark datasets, execution logs, and scientific analyses were conducted and verified by the author.
+\par}
+
+\begin{thebibliography}{00}
+
+\bibitem{r1} T. Yu \emph{et al.}, ``Spider: A large-scale human-labeled dataset for complex and cross-domain semantic parsing and text-to-SQL task,'' in \emph{Proc. Conf. Empirical Methods Natural Lang. Process. (EMNLP)}, Brussels, Belgium, 2018, pp. 3911--3921.
+
+\bibitem{r2} J. Li \emph{et al.}, ``Can LLM already serve as a database interface? A BIg bench for large-scale database grounded text-to-SQLs,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 36, 2023, pp. 42330--42357.
+
+\bibitem{r3} D. Gao \emph{et al.}, ``Text-to-SQL empowered by large language models: A benchmark evaluation,'' \emph{Proc. VLDB Endowment}, vol. 17, no. 5, pp. 1132--1145, Jan. 2024.
+
+\bibitem{r4} F. Lei \emph{et al.}, ``Spider 2.0: Evaluating language models on real-world enterprise text-to-SQL workflows,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2025, pp. 1--22.
+
+\bibitem{r5} Y. Fu, S. Ye, and H. Fan, ``Generate text-to-SQL queries based on sketch filling,'' \emph{IEEE Access}, vol. 12, pp. 152392--152403, 2024, doi: 10.1109/ACCESS.2024.3476927.
+
+\bibitem{r6} Z. Zhan, H. E, and M. Song, ``Leveraging large language model for enhanced text-to-SQL parsing,'' \emph{IEEE Access}, vol. 13, pp. 30497--30504, 2025, doi: 10.1109/ACCESS.2025.3540072.
+
+\bibitem{r7} M. Siino, M. Falco, D. Croce, and P. Rosso, ``Exploring LLMs applications in law: A literature review on current legal NLP approaches,'' \emph{IEEE Access}, vol. 13, pp. 18253--18276, 2025, doi: 10.1109/ACCESS.2025.3533217.
+
+\bibitem{r8} M. Pourreza and D. Rafiei, ``DIN-SQL: Decomposed in-context learning of text-to-SQL with self-correction,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 36, 2023, pp. 36339--36348.
+
+\bibitem{r9} B. Wang \emph{et al.}, ``MAC-SQL: A multi-agent collaborative framework for text-to-SQL,'' in \emph{Proc. Int. Conf. Comput. Linguistics (COLING)}, 2025, pp. 540--557.
+
+\bibitem{r10} S. Talaei \emph{et al.}, ``CHESS: Contextual harnessing for efficient SQL synthesis,'' 2024, \emph{arXiv:2405.16755}.
+
+\bibitem{r11} M. Pourreza \emph{et al.}, ``CHASE-SQL: Multi-path reasoning and preference optimized candidate selection in text-to-SQL,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2025, pp. 1--18.
+
+\bibitem{r12} Q. Min, Y. Shi, and Y. Zhang, ``A pilot study for Chinese SQL semantic parsing,'' in \emph{Proc. Conf. Empirical Methods Natural Lang. Process. (EMNLP)}, 2019, pp. 3652--3658.
+
+\bibitem{r13} M. Dou \emph{et al.}, ``MultiSpider: Towards benchmarking multilingual text-to-SQL semantic parsing,'' in \emph{Proc. AAAI Conf. Artif. Intell.}, vol. 37, no. 11, 2023, pp. 12745--12753.
+
+\bibitem{r14} S. Brass and C. Goldberg, ``Semantic errors in SQL queries: A quite complete list,'' \emph{J. Syst. Softw.}, vol. 79, no. 5, pp. 630--644, May 2006.
+
+\bibitem{r15} C. J. Date, \emph{SQL and Relational Theory: How to Write Accurate SQL Code}, 3rd ed. Sebastopol, CA, USA: O'Reilly Media, 2015.
+
+\bibitem{r16} E. Begoli, J. Camacho-Rodr\'{\i}guez, J. Hyde, M. J. Mior, and D. Lemire, ``Apache Calcite: A foundational framework for optimized query processing over heterogeneous data sources,'' in \emph{Proc. ACM SIGMOD Int. Conf. Manage. Data}, 2018, pp. 221--230.
+
+\bibitem{r17} H. Garcia-Molina, J. D. Ullman, and J. Widom, \emph{Database Systems: The Complete Book}, 2nd ed. Upper Saddle River, NJ, USA: Prentice-Hall, 2008.
+
+\bibitem{r18} P. Guagliardo and L. Libkin, ``A formal semantics of SQL queries, its validation, and applications,'' \emph{Proc. VLDB Endowment}, vol. 11, no. 1, pp. 27--39, Sep. 2017.
+
+\bibitem{r19} M. Turpin, J. Michael, E. Perez, and S. R. Bowman, ``Language models don't always say what they think: Unfaithful explanations in chain-of-thought prompting,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 36, 2023, pp. 74952--74965.
+
+\bibitem{r20} Z. Sprague \emph{et al.}, ``To CoT or not to CoT? Chain-of-thought helps mainly on math and symbolic reasoning,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2025, pp. 1--19.
+
+\bibitem{r21} J. Wei \emph{et al.}, ``Chain-of-thought prompting elicits reasoning in large language models,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 35, 2022, pp. 24824--24837.
+
+\bibitem{r22} V. Zhong, C. Xiong, and R. Socher, ``Seq2SQL: Generating structured queries from natural language using reinforcement learning,'' 2017, \emph{arXiv:1709.00103}.
+
+\bibitem{r23} S. Chang \emph{et al.}, ``Dr.Spider: A diagnostic evaluation benchmark towards text-to-SQL robustness,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2023, pp. 1--17.
+
+\bibitem{r24} L. Lowphansirikul, C. Polpanumas, N. Jantrakulchai, and S. Nutanong, ``WangchanBERTa: Pretraining transformer-based Thai language models,'' 2021, \emph{arXiv:2101.09635}.
+
+\bibitem{r25} P. Limkonchotiwat, W. Phatthiyaphaibun, R. Sarwar, E. Chuangsuwanich, and S. Nutanong, ``Domain adaptation of Thai word segmentation models using stacked ensemble,'' in \emph{Proc. Conf. Empirical Methods Natural Lang. Process. (EMNLP)}, 2020, pp. 3841--3847.
+
+\bibitem{r26} B. Wang, R. Shin, X. Liu, O. Polozov, and M. Richardson, ``RAT-SQL: Relation-aware schema encoding and linking for text-to-SQL parsers,'' in \emph{Proc. 58th Annu. Meeting Assoc. Comput. Linguistics (ACL)}, 2020, pp. 7567--7578.
+
+\bibitem{r27} X. V. Lin, R. Socher, and C. Xiong, ``Bridging textual and tabular data for cross-domain text-to-SQL semantic parsing,'' in \emph{Findings Assoc. Comput. Linguistics (EMNLP)}, 2020, pp. 4870--4888.
+
+\bibitem{r28} H. Li, J. Zhang, C. Li, and H. Chen, ``RESDSQL: Decoupling schema linking and skeleton parsing for text-to-SQL,'' in \emph{Proc. AAAI Conf. Artif. Intell.}, vol. 37, no. 11, 2023, pp. 13067--13075.
+
+\bibitem{r29} H. Li \emph{et al.}, ``CodeS: Towards building open-source language models for text-to-SQL,'' \emph{Proc. ACM Manage. Data (PACMMOD)}, vol. 2, no. 3, Art. no. 127, pp. 1--28, Jun. 2024.
+
+\bibitem{r30} X. Dong \emph{et al.}, ``C3: Zero-shot text-to-SQL with ChatGPT,'' 2023, \emph{arXiv:2307.07306}.
+
+\bibitem{r31} R. Sun \emph{et al.}, ``SQL-PaLM: Improved large language model adaptation for text-to-SQL,'' \emph{Trans. Mach. Learn. Res. (TMLR)}, pp. 1--20, 2024.
+
+\bibitem{r32} J. Jiang, K. Zhou, Z. Dong, K. Ye, W. X. Zhao, and J.-R. Wen, ``StructGPT: A general framework for large language model to reason over structured data,'' in \emph{Proc. Conf. Empirical Methods Natural Lang. Process. (EMNLP)}, 2023, pp. 9237--9251.
+
+\bibitem{r33} X. Wang \emph{et al.}, ``Self-consistency improves chain of thought reasoning in language models,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2023, pp. 1--15.
+
+\bibitem{r34} Z. Chen \emph{et al.}, ``SEED: Domain-specific data curation with large language models for automatic SQL error correction,'' \emph{Proc. VLDB Endowment}, vol. 17, no. 11, pp. 3112--3125, Jul. 2024.
+
+\bibitem{r35} X. Chen, M. Lin, N. Sch\"{a}rli, and D. Zhou, ``Teaching large language models to self-debug,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2024, pp. 1--16.
+
+\bibitem{r36} N. Shinn \emph{et al.}, ``Reflexion: Language agents with verbal reinforcement learning,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 36, 2023, pp. 8634--8652.
+
+\bibitem{r37} A. Madaan \emph{et al.}, ``Self-Refine: Iterative refinement with self-feedback,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 36, 2023, pp. 46534--46594.
+
+\bibitem{r38} T. Taipalus and V. Sepp\"{a}nen, ``SQL education: A systematic mapping study and future research agenda,'' \emph{ACM Trans. Comput. Educ.}, vol. 20, no. 3, Art. no. 20, pp. 1--33, Aug. 2020.
+
+\bibitem{r39} T. Taipalus, ``The effects of database complexity on SQL query formulation,'' \emph{J. Syst. Softw.}, vol. 165, Art. no. 110576, Jul. 2020.
+
+\bibitem{r40} A. Ahadi, J. Prior, V. Behbood, and R. Lister, ``A quantitative study of the relative difficulty for novices of writing seven different types of SQL queries,'' in \emph{Proc. ACM Conf. Innov. Technol. Comput. Sci. Educ. (ITiCSE)}, 2015, pp. 201--206.
+
+\bibitem{r41} S. Chu, C. Wang, K. Weitz, and A. Cheung, ``Cosette: An automated prover for SQL,'' in \emph{Proc. Conf. Innov. Data Syst. Res. (CIDR)}, 2017, pp. 1--7.
+
+\bibitem{r42} S. Chu, K. Weitz, A. Cheung, and D. Suciu, ``HoTTSQL: Proving query rewrites with univalent SQL semantics,'' in \emph{Proc. ACM SIGPLAN Conf. Program. Lang. Design Implement. (PLDI)}, 2017, pp. 510--524.
+
+\bibitem{r43} Q. Zhou, J. Arulraj, S. B. Navathe, W. Harris, and D. Xu, ``Automated verification of query equivalence using satisfiability modulo theories,'' \emph{Proc. VLDB Endowment}, vol. 12, no. 11, pp. 1276--1288, Jul. 2019.
+
+\bibitem{r44} M. Veanes, N. Tillmann, and J. de Halleux, ``Qex: Symbolic SQL query explorer,'' in \emph{Proc. Int. Conf. Logic Program., Artif. Intell., Reason. (LPAR)}, 2010, pp. 425--446.
+
+\bibitem{r45} Z. Wang \emph{et al.}, ``WeTune: Automatic discovery and verification of query rewrite rules,'' in \emph{Proc. ACM SIGMOD Int. Conf. Manage. Data}, 2022, pp. 94--107.
+
+\bibitem{r46} Z. Li \emph{et al.}, ``LLM-R$^2$: A large language model enhanced rule-based rewrite system for boosting query efficiency,'' \emph{Proc. VLDB Endowment}, vol. 18, no. 1, pp. 53--65, Sep. 2024.
+
+\bibitem{r47} T. Mao, ``SQLGlot: No-dependency SQL parser, transpiler, optimizer, and engine,'' GitHub Repository, 2024. [Online]. Available: \url{https://github.com/tobymao/sqlglot}
+
+\bibitem{r48} A. Cruickshank \emph{et al.}, ``SQLFluff: A dialect-flexible and configurable SQL linter,'' 2024. [Online]. Available: \url{https://www.sqlfluff.com/}
+
+\bibitem{r49} T. Scholak, N. Schucher, and D. Bahdanau, ``PICARD: Parsing incrementally for constrained auto-regressive decoding from language models,'' in \emph{Proc. Conf. Empirical Methods Natural Lang. Process. (EMNLP)}, 2021, pp. 9895--9901.
+
+\end{thebibliography}
+
+\vspace{-28pt}
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{author1.png}}]{Preecha Noiumkar}
+(Member, IEEE) received the M.Sc. degree in information technology from the Faculty of Information Technology, King Mongkut's Institute of Technology North Bangkok (KMITNB), Bangkok, Thailand. He is currently a Lecturer and Researcher with the Department of Information Technology, Faculty of Informatics, Mahasarakham University, Maha Sarakham, Thailand, where he teaches courses on relational database management systems, enterprise data engineering, server and network administration, and artificial intelligence. His main interests include machine learning, deep learning architecture design, neural network activation functions, natural language processing, and neuro-symbolic artificial intelligence. His work involves enterprise database reliability and educational technology tasks (e.g., Text-to-SQL synthesis and verification, database query optimization and security, genomic sequence classification, and collaborative virtual learning systems).
+\end{IEEEbiography}
+\vfill
+
+\EOD
+
+\end{document}
